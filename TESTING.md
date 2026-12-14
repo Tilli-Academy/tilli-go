@@ -40,7 +40,7 @@ API=http://localhost:3001
 API=http://localhost:3001
 ```
 
-Register a test user and export the token:
+Set `LOCAL_AUTH_ENABLED=true` on the test API, then register a test user and export the token:
 
 ```bash
 # Register
@@ -586,12 +586,9 @@ done
 
 ### Login Flow
 
-1. Navigate to http://localhost:3000 (Docker) or http://localhost:3000 (local)
-2. Landing page displays with "Get Started" and "Login" buttons
-3. Click "Get Started" → navigates to `/#/signup`
-4. Register a new account → redirects to `/#/dashboard`
-5. Or click "Login" → `/#/login` → enter credentials → redirects to `/#/dashboard`
-6. Refresh the page — should stay on dashboard (token persisted)
+1. Open http://localhost:3000. Greenlight shows the sign-in screen.
+2. Sign in with Microsoft when Entra is configured. For local API tests, set `LOCAL_AUTH_ENABLED=true` and sign in with a demo account.
+3. Confirm that the app opens Change Requests and stays signed in after refresh.
 
 ### Project Management
 
@@ -667,15 +664,6 @@ done
 1. Select one or more rows (click row checkbox)
 2. Click the "Delete Selected" button
 3. Confirm the deletion
-
-### Sign Up Page
-
-1. Navigate to `/#/login`
-2. Click "Don't have an account? Sign Up" → navigates to `/#/signup`
-3. Fill in Name, Email, Password (min 8 chars), Confirm Password
-4. If passwords don't match, client-side error shows
-5. Click "Sign Up" → registers and redirects to `/#/dashboard`
-6. "Already have an account? Sign In" link navigates back to login
 
 ### Profile Page
 

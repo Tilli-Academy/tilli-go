@@ -1,6 +1,6 @@
 # Greenlight
 
-A production-grade deployment task orchestration and automation system. Replaces Excel-based deployment tracking with a scalable, event-driven platform featuring multi-project support, an Excel-like UI, automated scheduling, email notifications, and task dependency management.
+An internal change-request, CAB approval, and cutover management tool. Replaces Excel-based deployment tracking with a scalable, event-driven platform featuring multi-project support, an Excel-like UI, automated scheduling, email notifications, and task dependency management.
 
 ## Architecture
 
@@ -47,7 +47,7 @@ PostgreSQL ---- Redis
 
 ```bash
 # 1. Clone and install
-git clone <repo-url> && cd greenlight
+git clone <repo-url> greenlight && cd greenlight
 cd backend && npm install && cd ..
 cd worker && npm install && cd ..
 cd frontend && npm install && cd ..
@@ -83,7 +83,7 @@ Services will be available at:
 - **Frontend:** http://localhost:3000 (Nginx with API proxy)
 - **API:** http://localhost:3001
 
-See [INSTRUCTIONS.md](INSTRUCTIONS.md) for detailed setup and configuration.
+See [INSTRUCTIONS.md](INSTRUCTIONS.md) for setup, including Microsoft Entra sign-in, SharePoint attachments, and Graph email.
 
 ## Data Model
 
@@ -146,8 +146,8 @@ Pending ──→ Triggered ──→ Acknowledged ──→ Completed
 ### Auth (Public)
 | Method | Path                | Description        |
 |--------|---------------------|--------------------|
-| POST   | /api/auth/register  | Create account     |
-| POST   | /api/auth/login     | Get JWT token      |
+| POST   | /api/auth/register  | Register test account (local auth only) |
+| POST   | /api/auth/login     | Get JWT token (local auth only) |
 
 ### Projects (JWT Required)
 | Method | Path                | Description           |
@@ -182,9 +182,7 @@ Pending ──→ Triggered ──→ Acknowledged ──→ Completed
 
 | Route (Hash)       | Page          | Auth      | Description                                    |
 |--------------------|---------------|-----------|------------------------------------------------|
-| `/#/`              | Landing       | Public    | Marketing page with hero, features, CTA        |
-| `/#/login`         | Login         | Public    | Email/password authentication                  |
-| `/#/signup`        | Sign Up       | Public    | User registration                              |
+| `/#/`, `/#/login`  | Sign in       | Public    | Microsoft Entra staff sign-in                  |
 | `/#/acknowledge`   | Acknowledge   | Token     | Public page for email acknowledgement links    |
 | `/#/dashboard`     | Dashboard     | JWT       | Overview cards (task counts by status), recent tasks table |
 | `/#/projects`      | Projects      | JWT       | Project list with create form                  |
@@ -238,8 +236,7 @@ greenlight/
 ├── frontend/               # React SPA
 │   └── src/
 │       ├── components/
-│       │   ├── auth/       # Login, SignUp, ProtectedRoute
-│       │   ├── landing/    # LandingPage (public marketing page)
+│       │   ├── auth/       # Login, AuthCallback, ProtectedRoute
 │       │   ├── dashboard/  # Dashboard (overview + recent tasks)
 │       │   ├── projects/   # Projects (list + create form)
 │       │   ├── grid/       # TaskGrid, columnDefs, cellRenderers

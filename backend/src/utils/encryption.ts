@@ -2,6 +2,7 @@ import crypto from 'crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 16;
+// Preserve the key derivation salt for Microsoft tokens encrypted before the rebrand.
 const SALT = 'deployflow-salt-v1';
 
 function deriveKey(secret: string): Buffer {

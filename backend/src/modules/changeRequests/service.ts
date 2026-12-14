@@ -529,20 +529,37 @@ export async function addAttachment(id: string, fileName: string, data: Buffer, 
   if (data.length > MAX_BYTES) throw new AppError('File is larger than 10 MB', 413);
   // Allowed types only; the stored type comes from the file itself, not the browser.
   const mimeType = checkUpload(fileName, data);
-  const key = await storage.saveFile(cr.number, fileName, data);
-  const [att] = await prisma.$transaction([
-    prisma.changeAttachment.create({
-      data: { changeRequestId: id, fileName: fileName.slice(0, 200), mimeType, size: data.length, provider: storage.providerName, storageKey: key, uploadedById: user.id },
-    }),
-    prisma.changeEvent.create({ data: { changeRequestId: id, kind: 'ATTACHMENT', actorId: user.id, message: `attached ${fileName.slice(0, 200)}` } }),
-  ]);
-  return att;
+  const stored = await storage.saveFile(cr.number, fileName, data, mimeType);
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const [current] = await tx.$queryRaw<{ status: string }[]>`
+        SELECT status FROM change_requests WHERE id = ${id} FOR UPDATE`;
+      if (!current) throw new AppError('Change request not found', 404);
+      if (FINISHED.includes(current.status)) throw new AppError('This change request is finished', 409);
+
+      const attachment = await tx.changeAttachment.create({
+        data: { changeRequestId: id, fileName: fileName.slice(0, 200), mimeType, size: data.length, provider: stored.provider, storageKey: stored.key, uploadedById: user.id },
+      });
+      await tx.changeEvent.create({
+        data: { changeRequestId: id, kind: 'ATTACHMENT', actorId: user.id, message: `attached ${fileName.slice(0, 200)}` },
+      });
+      return attachment;
+    });
+  } catch (error) {
+    // If the database rejected the attachment, do not leave an untracked file behind.
+    try {
+      await storage.removeStoredFile(stored.provider, stored.key);
+    } catch {
+      logger.error({ provider: stored.provider, storageKey: stored.key }, 'Attachment cleanup failed');
+    }
+    throw error;
+  }
 }
 
 export async function readAttachment(crId: string, attachmentId: string) {
   const att = await prisma.changeAttachment.findFirst({ where: { id: attachmentId, changeRequestId: crId } });
   if (!att) throw new AppError('Attachment not found', 404);
-  return { att, data: await storage.readStoredFile(att.storageKey) };
+  return { att, data: await storage.readStoredFile(att.provider, att.storageKey) };
 }
 
 export async function meta(user: JwtPayload) {

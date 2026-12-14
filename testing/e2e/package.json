@@ -1,5 +1,5 @@
 {
-  "name": "deployflow-e2e",
+  "name": "greenlight-e2e",
   "private": true,
   "scripts": {
     "test": "playwright test",

@@ -44,7 +44,7 @@ test('a database error after a successful send does not cause a second email (re
     id: 't1', sequenceNumber: 4, taskName: 'Run database migration', system: 'SAP S4', status: 'Triggered',
     assignedTeam: 'DBA', plannedStartTime: new Date(), plannedEndTime: new Date(Date.now() + 3600_000),
     notes: null, description: null, projectId: 'p1',
-    assignedUser: { id: 'u1', email: 'owner@tilli.pro', name: 'Priya Nair' },
+    assignedUser: { id: 'u1', email: 'owner@tilli.pro', name: 'Jane Doe' },
     project: { code: 'Q3', name: 'Q3 release' },
     dependsOn: [],
   };

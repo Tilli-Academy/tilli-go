@@ -22,6 +22,7 @@ services:
       REDIS_PORT: ${REDIS_PORT:-6379}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       API_PORT: 3001
+      LOCAL_AUTH_ENABLED: ${LOCAL_AUTH_ENABLED:-false}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       ACK_TOKEN_SECRET: ${ACK_TOKEN_SECRET:?ACK_TOKEN_SECRET is required}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
@@ -31,9 +32,17 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
-      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-common}
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:-}
       MICROSOFT_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI:-}
+      ATTACHMENT_STORAGE_PROVIDER: ${ATTACHMENT_STORAGE_PROVIDER:-local}
+      SHAREPOINT_CLIENT_ID: ${SHAREPOINT_CLIENT_ID:-}
+      SHAREPOINT_CLIENT_SECRET: ${SHAREPOINT_CLIENT_SECRET:-}
+      SHAREPOINT_DRIVE_ID: ${SHAREPOINT_DRIVE_ID:-}
+      SHAREPOINT_FOLDER_ID: ${SHAREPOINT_FOLDER_ID:-}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
       interval: 10s
@@ -69,6 +78,8 @@ services:
       EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-}
       EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Greenlight}
       EMAIL_FALLBACK_TEAM: ${EMAIL_FALLBACK_TEAM:-ops}
+      MICROSOFT_MAIL_CLIENT_ID: ${MICROSOFT_MAIL_CLIENT_ID:-}
+      MICROSOFT_MAIL_CLIENT_SECRET: ${MICROSOFT_MAIL_CLIENT_SECRET:-}
       MICROSOFT_MAIL_ENABLED: ${MICROSOFT_MAIL_ENABLED:-false}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
@@ -88,7 +99,6 @@ services:
       dockerfile: docker/frontend.Dockerfile
       args:
         REACT_APP_API_URL: ./api
-        REACT_APP_MICROSOFT_OAUTH: ${REACT_APP_MICROSOFT_OAUTH:-true}
     restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-3000}:80"
@@ -106,3 +116,6 @@ services:
 networks:
   greenlight:
     driver: bridge
+
+volumes:
+  uploads:

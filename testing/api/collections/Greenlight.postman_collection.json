@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "DeployFlow API",
+    "name": "Greenlight API",
     "_postman_id": "df-collection-001",
-    "description": "Full API test suite for DeployFlow. Run folders in order (00–08). Uses environment variables for chaining.",
+    "description": "Full API test suite for Greenlight. Run folders in order (00–08). Uses environment variables for chaining.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [

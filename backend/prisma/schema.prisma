@@ -294,7 +294,7 @@ model ChangeEvent {
   @@map("change_events")
 }
 
-// Files are stored outside the database (disk now, SharePoint later); only metadata lives here.
+// Files are stored outside the database (local disk or SharePoint); only metadata lives here.
 model ChangeAttachment {
   id              String        @id @default(uuid())
   changeRequestId String        @map("change_request_id")

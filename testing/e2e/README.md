@@ -17,6 +17,8 @@ npx playwright install chromium
 
 ## Running Tests
 
+Enable `LOCAL_AUTH_ENABLED=true` on the dedicated test API.
+
 The tests create projects and delete tasks, which need admin permissions. Give the suite
 an account with the `admin` role (for example a demo admin from `npm run db:seed:cr`):
 
@@ -62,9 +64,7 @@ src/
   fixtures/
     auth.fixture.ts       # Registers user via API, injects JWT into localStorage
   page-objects/
-    landing.page.ts       # Landing page (public)
     login.page.ts         # Login page
-    signup.page.ts        # Sign up page
     dashboard.page.ts     # Dashboard with status cards, pie chart
     projects.page.ts      # Project list and creation
     task-grid.page.ts     # AG Grid task editor
@@ -76,8 +76,8 @@ src/
     api.helper.ts         # Direct fetch() wrapper for test setup/teardown
     constants.ts          # Shared test constants and utilities
   specs/
-    landing.spec.ts       # Landing page tests (public)
-    auth.spec.ts          # Signup, login, logout, protected routes
+    landing.spec.ts       # Home page and sign-in modes
+    auth.spec.ts          # Login, logout, protected routes
     projects.spec.ts      # Project CRUD, auto-selection
     dashboard.spec.ts     # Status cards, pie chart, recent tasks
     task-grid.spec.ts     # AG Grid add/delete tasks

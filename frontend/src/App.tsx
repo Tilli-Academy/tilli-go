@@ -1,12 +1,10 @@
 import { useState, useEffect, useCallback, createContext } from 'react';
-import { HashRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Navigate, Routes, Route } from 'react-router-dom';
 import MainLayout from './components/layout/MainLayout';
 import Login from './components/auth/Login';
-import SignUp from './components/auth/SignUp';
 import AuthCallback from './components/auth/AuthCallback';
 import AdminPage from './modules/admin/AdminPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import LandingPage from './components/landing/LandingPage';
 import Dashboard from './components/dashboard/Dashboard';
 import TaskGrid from './components/grid/TaskGrid';
 import Profile from './components/profile/Profile';
@@ -114,9 +112,9 @@ function App() {
         <ToastContainer />
         <HashRouter>
           <Routes>
-            <Route path="/" element={<LandingPage />} />
+            <Route path="/" element={<Login />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<SignUp />} />
+            <Route path="/signup" element={<Navigate to="/login" replace />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/acknowledge" element={<AcknowledgePage />} />
             <Route path="/complete" element={<CompletePage />} />

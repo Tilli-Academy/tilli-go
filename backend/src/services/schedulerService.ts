@@ -78,7 +78,8 @@ export async function moveStatus(taskId: string, from: string, to: string): Prom
  * (see phase 4 of tick). Exported for the integration test.
  */
 export async function findLostStartAlerts(now: Date): Promise<Array<{ task_id: string; owner_id: string }>> {
-  const leaseCutoff = new Date(now.getTime() - NOTIFY_LEASE_MS);
+  const leaseCutoff = new Date(now.getTime() - NOTIFY_LEASE_MS).toISOString();
+  const recentCutoff = new Date(now.getTime() - 24 * 3600_000).toISOString();
   return prisma.$queryRaw<Array<{ task_id: string; owner_id: string }>>`
     SELECT t.id AS task_id, t.assigned_user_id AS owner_id
       FROM tasks t
@@ -87,14 +88,14 @@ export async function findLostStartAlerts(now: Date): Promise<Array<{ task_id: s
      WHERE t.status = 'Triggered' AND p.start_alerts_enabled AND t.assigned_user_id IS NOT NULL
        AND (
          (a.task_id IS NULL
-            AND t.updated_at < ${leaseCutoff}
-            AND t.updated_at > ${new Date(now.getTime() - 24 * 3600_000)})
+            AND t.updated_at < CAST(${leaseCutoff} AS timestamp)
+            AND t.updated_at > CAST(${recentCutoff} AS timestamp))
          OR
          (a.task_id IS NOT NULL
             AND NOT (t.assigned_user_id = ANY(a.notified_user_ids))
             AND a.status IN ('SENDING', 'RETRYING', 'SENT')
-            AND (a.claim_user_id IS NULL OR a.claimed_at < ${leaseCutoff})
-            AND a.updated_at < ${leaseCutoff})
+            AND (a.claim_user_id IS NULL OR a.claimed_at < CAST(${leaseCutoff} AS timestamp))
+            AND a.updated_at < CAST(${leaseCutoff} AS timestamp))
        )
      LIMIT 200`;
 }

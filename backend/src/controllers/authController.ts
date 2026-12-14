@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import * as msal from '@azure/msal-node';
@@ -82,6 +83,13 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
   }
 };
 
+const oauthCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax' as const,
+  path: '/api/auth/microsoft',
+};
+
 // GET /api/auth/microsoft — Initiate OAuth redirect
 export const microsoftLogin = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -95,19 +103,17 @@ export const microsoftLogin = async (_req: Request, res: Response, next: NextFun
     const cryptoProvider = new msal.CryptoProvider();
     const { verifier, challenge } = await cryptoProvider.generatePkceCodes();
 
-    // Store PKCE verifier in a short-lived httpOnly cookie
-    res.cookie('pkce_verifier', verifier, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+    const state = randomUUID();
+    res.cookie('microsoft_oauth', { verifier, state }, {
+      ...oauthCookieOptions,
       maxAge: 5 * 60 * 1000,
-      path: '/api/auth',
     });
 
     const authUrl = await msalClient.getAuthCodeUrl({
       scopes: msConfig.scopes,
       redirectUri: msConfig.redirectUri,
       codeChallenge: challenge,
+      state,
       codeChallengeMethod: 'S256',
       prompt: 'select_account',
     });
@@ -124,35 +130,37 @@ export const microsoftCallback = async (req: Request, res: Response): Promise<vo
 
   try {
     const msConfig = getMicrosoftConfig();
-    const msalClient = getMsalClient();
-    const code = req.query.code as string | undefined;
-    const verifier = req.cookies?.pkce_verifier as string | undefined;
+    const oauth = req.cookies?.microsoft_oauth as { verifier?: string; state?: string } | undefined;
+    res.clearCookie('microsoft_oauth', oauthCookieOptions);
 
-    if (!code) {
-      const errorDesc =
-        (req.query.error_description as string) ||
-        (req.query.error as string) ||
-        'No authorization code received';
-      logger.warn({ error: errorDesc }, 'Microsoft OAuth callback missing code');
-      res.redirect(`${frontendUrl}/#/login?error=${encodeURIComponent(errorDesc)}`);
+    if (!msConfig.enabled || !oauth?.verifier || !oauth.state || req.query.state !== oauth.state) {
+      res.redirect(`${frontendUrl}/#/login?error=oauth_failed`);
       return;
     }
 
-    // Exchange code for tokens
-    const tokenResponse = await msalClient.acquireTokenByCode({
+    const code = req.query.code;
+    if (typeof code !== 'string' || !code) {
+      const error = req.query.error === 'access_denied' ? 'access_denied' : 'oauth_failed';
+      res.redirect(`${frontendUrl}/#/login?error=${error}`);
+      return;
+    }
+
+    const tokenResponse = await getMsalClient().acquireTokenByCode({
       code,
       scopes: msConfig.scopes,
       redirectUri: msConfig.redirectUri,
-      codeVerifier: verifier || undefined,
+      codeVerifier: oauth.verifier,
     });
-
-    // Clear PKCE cookie
-    res.clearCookie('pkce_verifier', { path: '/api/auth' });
 
     const account = tokenResponse.account;
     if (!account) {
       logger.warn('Microsoft OAuth: no account in token response');
       res.redirect(`${frontendUrl}/#/login?error=no_account`);
+      return;
+    }
+
+    if (account.tenantId.toLowerCase() !== msConfig.tenantId.toLowerCase() || !account.localAccountId) {
+      res.redirect(`${frontendUrl}/#/login?error=wrong_tenant`);
       return;
     }
 
@@ -166,10 +174,7 @@ export const microsoftCallback = async (req: Request, res: Response): Promise<vo
       account.name ||
       (claims?.name as string) ||
       email;
-    const microsoftId =
-      account.localAccountId ||
-      account.homeAccountId ||
-      '';
+    const microsoftId = account.localAccountId;
 
     if (!email) {
       logger.warn('Microsoft OAuth: no email in token response');
@@ -241,5 +246,5 @@ export const getMe = async (req: Request, res: Response, next: NextFunction): Pr
 // GET /api/auth/microsoft/status — Check if Microsoft OAuth is configured
 export const microsoftStatus = (_req: Request, res: Response): void => {
   const msConfig = getMicrosoftConfig();
-  res.json({ enabled: msConfig.enabled });
+  res.json({ enabled: msConfig.enabled, localEnabled: process.env.LOCAL_AUTH_ENABLED === 'true' });
 };

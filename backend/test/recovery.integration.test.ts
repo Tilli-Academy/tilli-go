@@ -18,7 +18,7 @@ test('recovery picks exactly the start alerts that were lost', { skip }, async (
   const prisma = require('../src/config/prisma');
   const { findLostStartAlerts, NOTIFY_LEASE_MS } = require('../src/services/schedulerService');
   const tag = randomUUID().slice(0, 8);
-  const [priya, rahul] = await Promise.all(['priya', 'rahul'].map((n) =>
+  const [jane, alex] = await Promise.all(['jane', 'alex'].map((n) =>
     prisma.user.create({ data: { email: `rec-${n}-${tag}@example.com`, name: `${n} ${tag}` } })));
   const on = await prisma.project.create({ data: { name: `Recovery on ${tag}`, code: `RON${tag}`, startAlertsEnabled: true } });
   const off = await prisma.project.create({ data: { name: `Recovery off ${tag}`, code: `ROF${tag}`, startAlertsEnabled: false } });
@@ -29,13 +29,13 @@ test('recovery picks exactly the start alerts that were lost', { skip }, async (
   /** A task, its updated_at forced (Prisma would set "now"), and optionally its alert row. */
   async function task(name: string, o: { project?: string; owner?: string | null; status?: string; updatedAgo: number; alert?: Record<string, unknown> }) {
     const t = await prisma.task.create({
-      data: { projectId: o.project ?? on.id, system: 'FOL', taskName: name, sequenceNumber: ++seq, status: o.status ?? 'Triggered', assignedUserId: o.owner === undefined ? priya.id : o.owner },
+      data: { projectId: o.project ?? on.id, system: 'FOL', taskName: name, sequenceNumber: ++seq, status: o.status ?? 'Triggered', assignedUserId: o.owner === undefined ? jane.id : o.owner },
     });
-    await prisma.$executeRaw`UPDATE tasks SET updated_at = ${ago(o.updatedAgo)} WHERE id = ${t.id}`;
+    await prisma.$executeRaw`UPDATE tasks SET updated_at = CAST(${ago(o.updatedAgo).toISOString()} AS timestamp) WHERE id = ${t.id}`;
     if (o.alert) {
       const { updatedAgo = 10 * MIN, ...alert } = o.alert as { updatedAgo?: number };
       const a = await prisma.taskAlert.create({ data: { taskId: t.id, status: 'SENT', ...alert } });
-      await prisma.$executeRaw`UPDATE task_alerts SET updated_at = ${ago(updatedAgo)} WHERE id = ${a.id}`;
+      await prisma.$executeRaw`UPDATE task_alerts SET updated_at = CAST(${ago(updatedAgo).toISOString()} AS timestamp) WHERE id = ${a.id}`;
     }
     return { name, id: t.id };
   }
@@ -43,8 +43,8 @@ test('recovery picks exactly the start alerts that were lost', { skip }, async (
   try {
     const expected = [
       await task('no row, queue insert failed 6 min ago', { updatedAgo: 6 * MIN }),
-      await task('reassigned: new owner not emailed', { owner: rahul.id, updatedAgo: 10 * MIN, alert: { notifiedUserIds: [priya.id] } }),
-      await task('claim abandoned by a crashed worker', { updatedAgo: 10 * MIN, alert: { status: 'SENDING', claimUserId: priya.id, claimedAt: ago(6 * MIN) } }),
+      await task('reassigned: new owner not emailed', { owner: alex.id, updatedAgo: 10 * MIN, alert: { notifiedUserIds: [jane.id] } }),
+      await task('claim abandoned by a crashed worker', { updatedAgo: 10 * MIN, alert: { status: 'SENDING', claimUserId: jane.id, claimedAt: ago(6 * MIN) } }),
       await task('retries used up while another worker held the claim', { updatedAgo: 10 * MIN, alert: { status: 'RETRYING' } }),
     ];
     const excluded = [
@@ -53,8 +53,8 @@ test('recovery picks exactly the start alerts that were lost', { skip }, async (
       await task('alerts switched off', { project: off.id, updatedAgo: 6 * MIN }),
       await task('no owner', { owner: null, updatedAgo: 6 * MIN }),
       await task('not ready (Pending)', { status: 'Pending', updatedAgo: 6 * MIN }),
-      await task('owner already emailed', { updatedAgo: 10 * MIN, alert: { notifiedUserIds: [priya.id] } }),
-      await task('someone is sending right now (live claim)', { updatedAgo: 10 * MIN, alert: { status: 'SENDING', claimUserId: priya.id, claimedAt: ago(1 * MIN) } }),
+      await task('owner already emailed', { updatedAgo: 10 * MIN, alert: { notifiedUserIds: [jane.id] } }),
+      await task('someone is sending right now (live claim)', { updatedAgo: 10 * MIN, alert: { status: 'SENDING', claimUserId: jane.id, claimedAt: ago(1 * MIN) } }),
       await task('final: FAILED', { updatedAgo: 10 * MIN, alert: { status: 'FAILED', recipient: 'x' } }),
       await task('final: outside the company', { updatedAgo: 10 * MIN, alert: { status: 'BLOCKED_DOMAIN' } }),
       await task('alert row changed less than a lease ago', { updatedAgo: 10 * MIN, alert: { status: 'RETRYING', updatedAgo: 1 * MIN } }),
@@ -64,11 +64,11 @@ test('recovery picks exactly the start alerts that were lost', { skip }, async (
     const ours = new Map(found.map((r) => [r.task_id, r.owner_id]));
     for (const t of expected) assert.ok(ours.has(t.id), `should be recovered: ${t.name}`);
     for (const t of excluded) assert.ok(!ours.has(t.id), `should NOT be recovered: ${t.name}`);
-    assert.equal(ours.get(expected[1]!.id), rahul.id, 'the reassigned task is recovered for its NEW owner');
+    assert.equal(ours.get(expected[1]!.id), alex.id, 'the reassigned task is recovered for its NEW owner');
     assert.ok(NOTIFY_LEASE_MS === 5 * MIN);
   } finally {
     await prisma.project.deleteMany({ where: { id: { in: [on.id, off.id] } } });
-    await prisma.user.deleteMany({ where: { id: { in: [priya.id, rahul.id] } } });
+    await prisma.user.deleteMany({ where: { id: { in: [jane.id, alex.id] } } });
   }
 });
 

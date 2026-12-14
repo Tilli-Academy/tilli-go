@@ -11,7 +11,7 @@ export interface MicrosoftConfig {
 export function getMicrosoftConfig(): MicrosoftConfig {
   const clientId = process.env.MICROSOFT_CLIENT_ID || '';
   const clientSecret = process.env.MICROSOFT_CLIENT_SECRET || '';
-  const tenantId = process.env.MICROSOFT_TENANT_ID || 'common';
+  const tenantId = process.env.MICROSOFT_TENANT_ID?.trim() || '';
   const redirectUri =
     process.env.MICROSOFT_REDIRECT_URI ||
     'http://localhost:3001/api/auth/microsoft/callback';
@@ -19,7 +19,8 @@ export function getMicrosoftConfig(): MicrosoftConfig {
   const enabled = !!(
     clientId &&
     clientSecret &&
-    clientId !== 'your-client-id-here'
+    clientId !== 'your-client-id-here' &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(tenantId)
   );
 
   return {

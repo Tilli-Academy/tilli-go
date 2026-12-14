@@ -1,11 +1,13 @@
 // Demo data for the Change Request module. Safe to re-run: it removes previous
-// CR demo data (change requests + their REL-* / CR-* projects) and recreates it.
+// records marked as Greenlight demo data and recreates them.
 // Dates are relative to today so the demo always looks current.
 // Run from backend/:  DATABASE_URL=... npm run db:seed:cr
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, type Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
-const prisma = new PrismaClient();
+const client = new PrismaClient();
+const DEMO_LABEL = 'greenlight-demo-seed';
+const DEMO_PROJECT_DESCRIPTION = 'Greenlight demo seed project';
 const DAY = 86400000;
 const day = (n: number) => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return new Date(d.getTime() + n * DAY); };
 // Times are wall-clock times in the demo projects' zone (US Central), like a real cutover.
@@ -24,24 +26,26 @@ const at = (n: number, h: number, m = 0) => {
 };
 const ago = (days: number) => new Date(Date.now() - days * DAY);
 
-async function main(): Promise<void> {
-  const password = await bcrypt.hash('Demo@12345', 10);
-  const person = (name: string, role: 'user' | 'admin') =>
+async function seed(prisma: Prisma.TransactionClient, password: string): Promise<number> {
+  const person = (name: string, email: string, role: 'user' | 'admin') =>
     prisma.user.upsert({
-      where: { email: `${name.split(' ')[0]!.toLowerCase()}@example.com` },
-      update: { name, role },
-      create: { email: `${name.split(' ')[0]!.toLowerCase()}@example.com`, name, role, password, oauthProvider: 'local' },
+      where: { email },
+      update: { name, role, password },
+      create: { email, name, role, password, oauthProvider: 'local' },
     });
-  const priya = await person('Priya Sharma', 'user');
-  const rahul = await person('Rahul Verma', 'user');
-  const sneha = await person('Sneha Kapoor', 'user');
-  const arjun = await person('Arjun Mehta', 'user');
-  const anita = await person('Anita Rao', 'admin');
-  const vikram = await person('Vikram Iyer', 'admin');
+  const jane = await person('Jane Doe', 'jane.doe@example.com', 'user');
+  const alex = await person('Alex Smith', 'alex.smith@example.com', 'user');
+  const sam = await person('Sam Taylor', 'sam.taylor@example.com', 'user');
+  const casey = await person('Casey Morgan', 'casey.morgan@example.com', 'user');
+  const jordan = await person('Jordan Lee', 'jordan.lee@example.com', 'admin');
+  const john = await person('John Doe', 'john.doe@example.com', 'admin');
 
-  await prisma.changeRequest.deleteMany({});
-  await prisma.project.deleteMany({ where: { OR: [{ code: { startsWith: 'CR-' } }, { code: { startsWith: 'REL-' } }] } });
-  await prisma.$executeRawUnsafe(`ALTER SEQUENCE "change_requests_number_seq" RESTART WITH 1001`);
+  await prisma.changeRequest.deleteMany({
+    where: { labels: { has: DEMO_LABEL }, reporterId: { in: [jordan.id, john.id] } },
+  });
+  await prisma.project.deleteMany({
+    where: { code: { in: ['DEMO-REL-OCT', 'DEMO-REL-NOV'] }, description: DEMO_PROJECT_DESCRIPTION },
+  });
 
   type Step = { to: string; by: string; daysAgo: number; msg?: string };
 
@@ -75,7 +79,7 @@ async function main(): Promise<void> {
         teamId: await value('team', TEAM[d.product] ?? 'Platform'),
         products: { create: [{ productId: await value('product', d.product) }] },
         impact: d.impact.toUpperCase(), risk: d.risk.toUpperCase(), customer: d.customer,
-        labels: d.labels ?? [], plannedGoLive: at(d.goLive, 21), needsCutover: d.needsCutover ?? true,
+        labels: [...(d.labels ?? []), DEMO_LABEL], plannedGoLive: at(d.goLive, 21), needsCutover: d.needsCutover ?? true,
         datePresented: status === 'ASSESS' ? day(CAB_DAY) : approval ? ago(approval.daysAgo + 1) : null,
         codeFreezeDate: d.goLive > 2 ? day(d.goLive - 2) : null,
         downtimeHours: d.needsCutover === false ? null : 0.5,
@@ -100,7 +104,7 @@ async function main(): Promise<void> {
     prisma.changeEvent.create({ data: { changeRequestId: id, kind: 'COMMENT', actorId, message, createdAt: ago(daysAgo) } });
 
   /** A project groups one or more CRs (e.g. a release) and owns the optional cutover plan. */
-  const project = (code: string, name: string) => prisma.project.create({ data: { code, name, startAlertsEnabled: false } });
+  const project = (code: string, name: string) => prisma.project.create({ data: { code, name, description: DEMO_PROJECT_DESCRIPTION, startAlertsEnabled: false } });
   async function link(c: { id: string }, p: { id: string; code: string }, actorId: string, daysAgo: number) {
     await prisma.changeRequest.update({ where: { id: c.id }, data: { projectId: p.id } });
     await prisma.changeEvent.create({ data: { changeRequestId: c.id, kind: 'CUTOVER', actorId, message: `linked to project ${p.code}`, createdAt: ago(daysAgo) } });
@@ -147,96 +151,104 @@ async function main(): Promise<void> {
 
   const c1 = await cr({
     title: 'Messaging - WhatsApp channel for customer onboarding', product: 'Messaging', releaseType: 'Major release', priority: 'High',
-    impact: 'High', risk: 'Medium', customer: 'Contoso Finance', labels: ['whatsapp', 'onboarding'], goLive: -10,
+    impact: 'High', risk: 'Medium', customer: 'Example Finance', labels: ['whatsapp', 'onboarding'], goLive: -10,
     description: 'Add WhatsApp as a delivery channel for onboarding messages, including template approval and opt-in handling.',
-    assigneeId: priya.id, reporterId: anita.id, createdDaysAgo: 30,
+    assigneeId: jane.id, reporterId: jordan.id, createdDaysAgo: 30,
     path: [
-      { to: 'ASSESS', by: priya.id, daysAgo: 28 }, { to: 'SCHEDULED', by: vikram.id, daysAgo: 25 },
-      { to: 'ASSESS', by: arjun.id, daysAgo: 18, msg: 'UAT: opt-out messages were not recorded. Sending back to fix before go-live.' },
-      { to: 'SCHEDULED', by: vikram.id, daysAgo: 14 }, { to: 'IMPLEMENT', by: priya.id, daysAgo: 10 },
-      { to: 'REVIEW', by: priya.id, daysAgo: 10 }, { to: 'CLOSED', by: anita.id, daysAgo: 8 },
+      { to: 'ASSESS', by: jane.id, daysAgo: 28 }, { to: 'SCHEDULED', by: john.id, daysAgo: 25 },
+      { to: 'ASSESS', by: casey.id, daysAgo: 18, msg: 'UAT: opt-out messages were not recorded. Sending back to fix before go-live.' },
+      { to: 'SCHEDULED', by: john.id, daysAgo: 14 }, { to: 'IMPLEMENT', by: jane.id, daysAgo: 10 },
+      { to: 'REVIEW', by: jane.id, daysAgo: 10 }, { to: 'CLOSED', by: jordan.id, daysAgo: 8 },
     ],
   });
-  const relOct = await project('REL-OCT', 'October release');
-  await cutover(c1, relOct, -10, priya.id, 12, [
-    ['Comms', 'Notify customer of go-live window', 'BA', rahul.id, 'Completed'],
-    ['Messaging', 'Deploy Messaging v4.1', 'Dev', priya.id, 'Completed'],
-    ['QA', 'Send 3 test WhatsApp messages', 'QA', arjun.id, 'Completed'],
+  const relOct = await project('DEMO-REL-OCT', 'October release');
+  await cutover(c1, relOct, -10, jane.id, 12, [
+    ['Comms', 'Notify customer of go-live window', 'BA', alex.id, 'Completed'],
+    ['Messaging', 'Deploy Messaging v4.1', 'Dev', jane.id, 'Completed'],
+    ['QA', 'Send 3 test WhatsApp messages', 'QA', casey.id, 'Completed'],
   ]);
 
   const c2 = await cr({
-    title: 'Messaging - API integration for Northwind Retail', product: 'Messaging', releaseType: 'Minor release', priority: 'Critical',
-    impact: 'High', risk: 'Medium', customer: 'Northwind Retail', labels: ['api', 'customer-go-live'], goLive: 0,
-    description: 'Northwind Retail sends customer events through their REST API. We enter their API details into Messaging call settings, test end-to-end, then go live.',
-    assigneeId: priya.id, reporterId: anita.id, createdDaysAgo: 12,
-    path: [{ to: 'ASSESS', by: priya.id, daysAgo: 11 }, { to: 'SCHEDULED', by: anita.id, daysAgo: 7 }, { to: 'IMPLEMENT', by: priya.id, daysAgo: 0.1 }],
+    title: 'Messaging - API integration for Example Retail', product: 'Messaging', releaseType: 'Minor release', priority: 'Critical',
+    impact: 'High', risk: 'Medium', customer: 'Example Retail', labels: ['api', 'customer-go-live'], goLive: 0,
+    description: 'Example Retail sends customer events through their REST API. We enter their API details into Messaging call settings, test end-to-end, then go live.',
+    assigneeId: jane.id, reporterId: jordan.id, createdDaysAgo: 12,
+    path: [{ to: 'ASSESS', by: jane.id, daysAgo: 11 }, { to: 'SCHEDULED', by: jordan.id, daysAgo: 7 }, { to: 'IMPLEMENT', by: jane.id, daysAgo: 0.1 }],
   });
   // CR-1002 shows every cutover case: a multi-day approval, parallel tasks with
   // different owners, a dependency chain, a 0:00 checkpoint and an N/A (open) task.
   // One release project holds several change requests; its task plan is the cutover.
-  const relNov = await project('REL-NOV', 'November release');
-  await plan(c2, relNov, priya.id, 6, [
-    { system: 'Mgmt', name: 'Management go-live approval', team: 'Management', owner: anita.id, start: at(-3, 9), end: at(0, 8), status: 'Completed' },
-    { system: 'Comms', name: 'Send go-live notice to Northwind and internal teams', team: 'BA', owner: rahul.id, start: at(0, 9), end: at(0, 9, 30), status: 'Completed', deps: [1] },
-    { system: 'DB', name: 'Back up Messaging production database', team: 'DBA', owner: sneha.id, start: at(0, 9), end: at(0, 9, 45), status: 'Completed', deps: [1] },
-    { system: 'Messaging', name: 'Enter Northwind API credentials in Messaging call settings', team: 'Dev', owner: priya.id, start: at(0, 9), end: at(0, 9, 20), status: 'Completed', deps: [1] },
-    { system: 'Messaging', name: 'Deploy Messaging release 4.2 to production', team: 'Dev', owner: priya.id, start: at(0, 9, 45), end: at(0, 10, 30), status: 'Acknowledged', deps: [3, 4] },
-    { system: 'QA', name: 'Smoke test: send 5 messages via Northwind API', team: 'QA', owner: arjun.id, start: at(0, 10, 30), end: at(0, 11), status: 'Pending', deps: [5] },
-    { system: 'Mgmt', name: 'Go / No-Go decision', team: 'Management', owner: vikram.id, start: at(0, 11), end: at(0, 11), status: 'Pending', deps: [6] },
-    { system: 'Comms', name: 'Confirm go-live with Northwind and close the window', team: 'BA', owner: rahul.id, start: at(0, 11), end: at(0, 11, 15), status: 'Pending', deps: [7] },
-    { system: 'Support', name: 'Hypercare monitoring (until stable)', team: 'Support', owner: sneha.id, start: at(0, 11, 15), end: null, status: 'Pending', deps: [7] },
+  const relNov = await project('DEMO-REL-NOV', 'November release');
+  await plan(c2, relNov, jane.id, 6, [
+    { system: 'Mgmt', name: 'Management go-live approval', team: 'Management', owner: jordan.id, start: at(-3, 9), end: at(0, 8), status: 'Completed' },
+    { system: 'Comms', name: 'Send go-live notice to Example Retail and internal teams', team: 'BA', owner: alex.id, start: at(0, 9), end: at(0, 9, 30), status: 'Completed', deps: [1] },
+    { system: 'DB', name: 'Back up Messaging production database', team: 'DBA', owner: sam.id, start: at(0, 9), end: at(0, 9, 45), status: 'Completed', deps: [1] },
+    { system: 'Messaging', name: 'Enter Example Retail API credentials in Messaging call settings', team: 'Dev', owner: jane.id, start: at(0, 9), end: at(0, 9, 20), status: 'Completed', deps: [1] },
+    { system: 'Messaging', name: 'Deploy Messaging release 4.2 to production', team: 'Dev', owner: jane.id, start: at(0, 9, 45), end: at(0, 10, 30), status: 'Acknowledged', deps: [3, 4] },
+    { system: 'QA', name: 'Smoke test: send 5 messages via Example Retail API', team: 'QA', owner: casey.id, start: at(0, 10, 30), end: at(0, 11), status: 'Pending', deps: [5] },
+    { system: 'Mgmt', name: 'Go / No-Go decision', team: 'Management', owner: john.id, start: at(0, 11), end: at(0, 11), status: 'Pending', deps: [6] },
+    { system: 'Comms', name: 'Confirm go-live with Example Retail and close the window', team: 'BA', owner: alex.id, start: at(0, 11), end: at(0, 11, 15), status: 'Pending', deps: [7] },
+    { system: 'Support', name: 'Hypercare monitoring (until stable)', team: 'Support', owner: sam.id, start: at(0, 11, 15), end: null, status: 'Pending', deps: [7] },
   ]);
-  await comment(c2.id, rahul.id, 'Northwind confirmed their sandbox API credentials work. Production keys shared via the vault.', 6);
-  await comment(c2.id, arjun.id, 'UAT passed on the quality environment - 42/42 test cases green.', 2);
+  await comment(c2.id, alex.id, 'Example Retail confirmed their sandbox API credentials work. Production keys shared via the vault.', 6);
+  await comment(c2.id, casey.id, 'UAT passed on the quality environment - 42/42 test cases green.', 2);
   for (const [doc, url] of [['Release Notes', 'https://example.com/release-notes/messaging-4-2'], ['Rollback Plan', 'https://example.com/runbooks/messaging-rollback']] as const) {
-    await prisma.changeDocument.create({ data: { changeRequestId: c2.id, documentTypeId: await value('supporting_document', doc), url, addedById: priya.id } });
+    await prisma.changeDocument.create({ data: { changeRequestId: c2.id, documentTypeId: await value('supporting_document', doc), url, addedById: jane.id } });
   }
 
   const c3 = await cr({
     title: 'Platform - move email reminders to delayed jobs', product: 'Platform', releaseType: 'Minor release', priority: 'Medium',
     impact: 'Medium', risk: 'Low', labels: ['email', 'worker'], goLive: 2,
     description: 'Replace polling with delayed BullMQ jobs so cutover owners get their email exactly on time.',
-    assigneeId: sneha.id, reporterId: anita.id, createdDaysAgo: 9,
-    path: [{ to: 'ASSESS', by: sneha.id, daysAgo: 8 }, { to: 'SCHEDULED', by: vikram.id, daysAgo: 3 }],
+    assigneeId: sam.id, reporterId: jordan.id, createdDaysAgo: 9,
+    path: [{ to: 'ASSESS', by: sam.id, daysAgo: 8 }, { to: 'SCHEDULED', by: john.id, daysAgo: 3 }],
   });
-  await link(c3, relNov, sneha.id, 3);
+  await link(c3, relNov, sam.id, 3);
   await cr({
     title: 'Messaging - campaign analytics dashboard v2', product: 'Messaging', releaseType: 'Major release', priority: 'High',
     impact: 'Medium', risk: 'Medium', labels: ['analytics'], goLive: 3,
-    description: 'New charts for delivery and click-through rates per campaign.', assigneeId: priya.id, reporterId: anita.id, createdDaysAgo: 5,
-    path: [{ to: 'ASSESS', by: priya.id, daysAgo: 4 }],
+    description: 'New charts for delivery and click-through rates per campaign.', assigneeId: jane.id, reporterId: jordan.id, createdDaysAgo: 5,
+    path: [{ to: 'ASSESS', by: jane.id, daysAgo: 4 }],
   });
   const c5 = await cr({
     title: 'Messaging - fix SMS opt-out not saved', product: 'Messaging', changeType: 'Emergency', releaseType: 'Hotfix', priority: 'Critical',
     impact: 'High', risk: 'Low', labels: ['bug', 'sms'], goLive: 3, needsCutover: false,
-    description: 'Opt-out replies from some carriers are ignored. Hotfix in the inbound SMS parser.', assigneeId: rahul.id, reporterId: anita.id, createdDaysAgo: 1,
+    description: 'Opt-out replies from some carriers are ignored. Hotfix in the inbound SMS parser.', assigneeId: alex.id, reporterId: jordan.id, createdDaysAgo: 1,
   });
-  await comment(c5.id, anita.id, 'Heads-up: this clashes with the analytics release on the same day. Can we ship the hotfix a day earlier?', 0.5);
+  await comment(c5.id, jordan.id, 'Heads-up: this clashes with the analytics release on the same day. Can we ship the hotfix a day earlier?', 0.5);
   await cr({
     title: 'Test Manager - SharePoint folder per project', product: 'Test Manager', releaseType: 'Minor release', priority: 'Medium',
     impact: 'Low', risk: 'Low', labels: ['sharepoint'], goLive: 6,
-    description: 'Create one SharePoint folder per test project automatically via Graph API.', assigneeId: arjun.id, reporterId: vikram.id, createdDaysAgo: 4,
-    path: [{ to: 'ASSESS', by: arjun.id, daysAgo: 3 }],
+    description: 'Create one SharePoint folder per test project automatically via Graph API.', assigneeId: casey.id, reporterId: john.id, createdDaysAgo: 4,
+    path: [{ to: 'ASSESS', by: casey.id, daysAgo: 3 }],
   });
   await cr({
     title: 'Change Request module pilot with the Messaging team', product: 'Internal Tools', releaseType: 'Major release', priority: 'High',
     impact: 'Medium', risk: 'Low', labels: ['pilot'], goLive: 12,
-    description: 'Run Messaging change requests through Greenlight for two weeks alongside Jira, then retire the Jira board.', assigneeId: rahul.id, reporterId: vikram.id, createdDaysAgo: 0.2,
+    description: 'Run Messaging change requests through Greenlight for two weeks alongside Jira, then retire the Jira board.', assigneeId: alex.id, reporterId: john.id, createdDaysAgo: 0.2,
   });
   await cr({
     title: 'Messaging - retire legacy SMS gateway', product: 'Messaging', releaseType: 'Configuration', priority: 'Low',
     impact: 'Medium', risk: 'High', labels: ['cleanup'], goLive: 5,
-    description: 'Switch off the old SMS provider.', assigneeId: priya.id, reporterId: anita.id, createdDaysAgo: 20,
-    path: [{ to: 'ASSESS', by: priya.id, daysAgo: 19 }, { to: 'CANCELLED', by: anita.id, daysAgo: 15, msg: 'Two customers still depend on it - revisit next quarter.' }],
+    description: 'Switch off the old SMS provider.', assigneeId: jane.id, reporterId: jordan.id, createdDaysAgo: 20,
+    path: [{ to: 'ASSESS', by: jane.id, daysAgo: 19 }, { to: 'CANCELLED', by: jordan.id, daysAgo: 15, msg: 'Two customers still depend on it - revisit next quarter.' }],
   });
   await cr({
     title: 'Test Manager - export test report to PDF', product: 'Test Manager', releaseType: 'Minor release', priority: 'Medium',
     impact: 'Low', risk: 'Low', labels: ['reports'], goLive: 9, needsCutover: false,
-    description: "One-click PDF export of a project's test results for customer sign-off.", assigneeId: arjun.id, reporterId: vikram.id, createdDaysAgo: 6,
-    path: [{ to: 'ASSESS', by: arjun.id, daysAgo: 5 }, { to: 'SCHEDULED', by: vikram.id, daysAgo: 2 }],
+    description: "One-click PDF export of a project's test results for customer sign-off.", assigneeId: casey.id, reporterId: john.id, createdDaysAgo: 6,
+    path: [{ to: 'ASSESS', by: casey.id, daysAgo: 5 }, { to: 'SCHEDULED', by: john.id, daysAgo: 2 }],
   });
 
-  console.log(`Seeded ${await prisma.changeRequest.count()} change requests. Demo logins: priya@example.com (user), vikram@example.com (admin) - password Demo@12345`);
+  return prisma.changeRequest.count({
+    where: { labels: { has: DEMO_LABEL }, reporterId: { in: [jordan.id, john.id] } },
+  });
+}
+
+async function main() {
+  const password = await bcrypt.hash('Demo@12345', 10);
+  const count = await client.$transaction((prisma) => seed(prisma, password), { timeout: 30_000 });
+  console.log('Seeded', count, 'change requests. Demo logins: jane.doe@example.com (user), john.doe@example.com (admin) - password Demo@12345');
 }
 
 main()
@@ -244,4 +256,4 @@ main()
     console.error(e);
     process.exit(1);
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => client.$disconnect());

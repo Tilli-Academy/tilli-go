@@ -68,8 +68,8 @@ const config: WorkerConfig = {
   },
   microsoft: {
     mailEnabled: process.env.MICROSOFT_MAIL_ENABLED === 'true',
-    clientId: process.env.MICROSOFT_CLIENT_ID || '',
-    clientSecret: process.env.MICROSOFT_CLIENT_SECRET || '',
+    clientId: process.env.MICROSOFT_MAIL_CLIENT_ID || process.env.MICROSOFT_CLIENT_ID || '',
+    clientSecret: process.env.MICROSOFT_MAIL_CLIENT_SECRET || process.env.MICROSOFT_CLIENT_SECRET || '',
     tenantId: process.env.MICROSOFT_TENANT_ID || '',
     mailFrom: process.env.MICROSOFT_MAIL_FROM || '',
   },
@@ -89,5 +89,12 @@ const config: WorkerConfig = {
   ackTokenExpiryMs:
     parseInt(process.env.ACK_TOKEN_EXPIRY_MS ?? '0', 10) || 7 * 24 * 60 * 60 * 1000,
 };
+
+if (config.microsoft.mailEnabled) {
+  const { tenantId, clientId, clientSecret, mailFrom } = config.microsoft;
+  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(tenantId) || !clientId || !clientSecret || !/^[^@\s]+@[^@\s]+$/.test(mailFrom)) {
+    throw new Error('Graph mail needs a Microsoft tenant ID, mail application credentials and sender mailbox');
+  }
+}
 
 export = config;

@@ -92,7 +92,12 @@ export const setProject = handle(async (req, res) => {
 
 export const upload = handle(async (req, res) => {
   if (!Buffer.isBuffer(req.body)) throw new AppError('Send the file as the raw request body', 400);
-  const name = decodeURIComponent(String(req.headers['x-file-name'] ?? '')).trim();
+  let name: string;
+  try {
+    name = decodeURIComponent(String(req.headers['x-file-name'] ?? '')).trim();
+  } catch {
+    throw new AppError('Invalid attachment filename', 400);
+  }
   // The type is worked out from the file itself (service → checkUpload), not from a header.
   res.status(201).json(await service.addAttachment(req.params.id as string, name, req.body, req.user!));
 });
@@ -106,6 +111,7 @@ export const download = handle(async (req, res) => {
   res.setHeader('Content-Type', inline ? att.mimeType : 'application/octet-stream');
   res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(att.fileName)}"`);
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, no-store');
   // Nothing in a downloaded file may run scripts or load anything (the browser's PDF
   // viewer needs to run, so PDFs are left without the sandbox).
   if (att.mimeType !== 'application/pdf') res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");

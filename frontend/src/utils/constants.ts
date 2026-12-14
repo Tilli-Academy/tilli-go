@@ -1,8 +1,5 @@
 import type { TaskStatus, StatusColors } from '../types';
 
-/** Whether Microsoft OAuth sign-in button is shown. Set REACT_APP_MICROSOFT_OAUTH=false to hide. */
-export const MICROSOFT_OAUTH_ENABLED = process.env.REACT_APP_MICROSOFT_OAUTH !== 'false';
-
 export const TASK_STATUSES: TaskStatus[] = [
   'Pending',
   'Triggered',

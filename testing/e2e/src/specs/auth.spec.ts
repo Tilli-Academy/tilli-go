@@ -1,24 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { LoginPage } from '../page-objects/login.page';
-import { SignUpPage } from '../page-objects/signup.page';
 import { uniqueEmail, uniqueName, TEST_PASSWORD, API_URL } from '../helpers/constants';
 import { ApiHelper } from '../helpers/api.helper';
 import { SHARED_AUTH_PATH, type SharedAuth } from '../global-setup';
 import * as fs from 'fs';
 
 test.describe('Authentication', () => {
-  test('signup navigates to change requests on success', async ({ page }) => {
-    const signup = new SignUpPage(page);
-    await signup.goto();
-
-    const email = uniqueEmail();
-    const name = uniqueName();
-    await signup.signUp(name, email, TEST_PASSWORD);
-
-    await expect(page).toHaveURL(/#\/change-requests/, { timeout: 10_000 });
-    // Token should be stored
-    const token = await page.evaluate(() => localStorage.getItem('token'));
-    expect(token).toBeTruthy();
+  test('old signup links return to login', async ({ page }) => {
+    await page.goto('/#/signup');
+    await expect(page).toHaveURL(/#\/login$/);
   });
 
   test('login navigates to change requests on success', async ({ page }) => {
@@ -45,16 +35,6 @@ test.describe('Authentication', () => {
 
     await expect(login.errorMessage).toBeVisible();
     await expect(login.errorMessage).toContainText(/invalid/i);
-  });
-
-  test('signup shows client-side error on password mismatch', async ({ page }) => {
-    const signup = new SignUpPage(page);
-    await signup.goto();
-
-    await signup.signUp(uniqueName(), uniqueEmail(), TEST_PASSWORD, 'DifferentPass1');
-
-    await expect(signup.errorMessage).toBeVisible();
-    await expect(signup.errorMessage).toContainText(/do not match/i);
   });
 
   test('protected route redirects to login when not authenticated', async ({ page }) => {
@@ -115,9 +95,10 @@ test.describe('Authentication', () => {
       },
     );
 
-    await page.goto('/#/dashboard');
     await page.reload();
-    await expect(page).toHaveURL(/#\/dashboard/);
+    await expect(page).toHaveURL(/#\/change-requests$/);
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Dashboard' }).click();
+    await expect(page).toHaveURL(/#\/dashboard$/);
 
     const tokenBefore = await page.evaluate(() => localStorage.getItem('token'));
     await page.reload();

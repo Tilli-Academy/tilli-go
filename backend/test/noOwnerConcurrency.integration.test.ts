@@ -143,7 +143,7 @@ test('D. another worker took the claim over → our finalization and release lea
   const id = await waitingTask();
   const ours = await claims.claimManagerNotice(id, 'notice', RM);
   const theirs = new Date(ours.getTime() + 60_000);
-  await prisma.$executeRaw`UPDATE task_alerts SET claimed_at = ${theirs} WHERE task_id = ${id}`; // their newer claim
+  await prisma.$executeRaw`UPDATE task_alerts SET claimed_at = CAST(${theirs.toISOString()} AS timestamp) WHERE task_id = ${id}`; // their newer claim
   assert.equal(await claims.completeManagerNotice(id, 'notice', ours, RM), 'claim_lost');
   await claims.releaseManagerNotice(id, 'notice', ours);
   const a = await alertOf(id);

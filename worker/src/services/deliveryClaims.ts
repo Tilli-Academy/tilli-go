@@ -18,6 +18,7 @@ import prisma from '../config/prisma';
  * external email provider; the window is a few milliseconds.
  */
 export const LEASE_MS = 5 * 60 * 1000;
+// Prisma stores timestamps without a time zone as UTC. Keep raw SQL on that convention.
 const LEASE_SECONDS = LEASE_MS / 1000;
 
 /** Thrown when a live claim is held by another worker: BullMQ retries the job later. */
@@ -35,11 +36,11 @@ export async function claimStartAlert(taskId: string, ownerId: string, to: strin
   await prisma.taskAlert.createMany({ data: [{ taskId, status: 'SENDING', recipient: to }], skipDuplicates: true });
   const rows = await prisma.$queryRaw<Array<{ claimed_at: Date }>>`
     UPDATE task_alerts a
-       SET claim_user_id = ${ownerId}, claimed_at = now(), status = 'SENDING', recipient = ${to}, updated_at = now()
+       SET claim_user_id = ${ownerId}, claimed_at = (now() AT TIME ZONE 'UTC'), status = 'SENDING', recipient = ${to}, updated_at = (now() AT TIME ZONE 'UTC')
      WHERE a.task_id = ${taskId}
        AND NOT (${ownerId} = ANY(a.notified_user_ids))
        AND a.status <> 'ACKNOWLEDGED'
-       AND (a.claim_user_id IS NULL OR a.claimed_at < now() - make_interval(secs => ${LEASE_SECONDS}))
+       AND (a.claim_user_id IS NULL OR a.claimed_at < (now() AT TIME ZONE 'UTC') - make_interval(secs => ${LEASE_SECONDS}))
        AND EXISTS (SELECT 1 FROM tasks t WHERE t.id = a.task_id AND t.assigned_user_id = ${ownerId} AND t.status = 'Triggered')
     RETURNING a.claimed_at`;
   return rows[0]?.claimed_at ?? null;
@@ -61,17 +62,17 @@ export async function completeStartAlert(taskId: string, ownerId: string, claime
   const n = await prisma.$executeRaw`
     UPDATE task_alerts
        SET notified_user_ids = array_append(notified_user_ids, ${ownerId}),
-           status = 'SENT', sent_at = now(), message_id = ${data.messageId}, attempts = ${data.attempts},
-           last_error = NULL, claim_user_id = NULL, claimed_at = NULL, updated_at = now()
-     WHERE task_id = ${taskId} AND claim_user_id = ${ownerId} AND claimed_at = ${claimedAt}`;
+           status = 'SENT', sent_at = (now() AT TIME ZONE 'UTC'), message_id = ${data.messageId}, attempts = ${data.attempts},
+           last_error = NULL, claim_user_id = NULL, claimed_at = NULL, updated_at = (now() AT TIME ZONE 'UTC')
+     WHERE task_id = ${taskId} AND claim_user_id = ${ownerId} AND claimed_at = CAST(${claimedAt.toISOString()} AS timestamp)`;
   return n === 1;
 }
 
 /** Give the claim back (send failed or the owner changed) so a retry can take it. */
 export async function releaseStartAlert(taskId: string, ownerId: string, claimedAt: Date): Promise<void> {
   await prisma.$executeRaw`
-    UPDATE task_alerts SET claim_user_id = NULL, claimed_at = NULL, updated_at = now()
-     WHERE task_id = ${taskId} AND claim_user_id = ${ownerId} AND claimed_at = ${claimedAt}`;
+    UPDATE task_alerts SET claim_user_id = NULL, claimed_at = NULL, updated_at = (now() AT TIME ZONE 'UTC')
+     WHERE task_id = ${taskId} AND claim_user_id = ${ownerId} AND claimed_at = CAST(${claimedAt.toISOString()} AS timestamp)`;
 }
 
 // ── Completion email (columns on tasks) ─────────────────────────────────────
@@ -143,11 +144,11 @@ export async function claimManagerNotice(taskId: string, which: ManagerNotice, r
   const marker = MARKER[which];
   const rows = await prisma.$queryRaw<Array<{ claimed_at: Date }>>`
     UPDATE task_alerts a
-       SET claim_user_id = ${marker}, claimed_at = now(), updated_at = now()
+       SET claim_user_id = ${marker}, claimed_at = (now() AT TIME ZONE 'UTC'), updated_at = (now() AT TIME ZONE 'UTC')
      WHERE a.task_id = ${taskId}
        AND (${which} = 'notice' AND a.status <> 'NO_OWNER'
             OR ${which} = 'reminder' AND a.status = 'NO_OWNER' AND a.reminder_sent_at IS NULL)
-       AND (a.claim_user_id IS NULL OR a.claimed_at < now() - make_interval(secs => ${LEASE_SECONDS}))
+       AND (a.claim_user_id IS NULL OR a.claimed_at < (now() AT TIME ZONE 'UTC') - make_interval(secs => ${LEASE_SECONDS}))
        AND EXISTS (SELECT 1 FROM tasks t WHERE t.id = a.task_id AND t.assigned_user_id IS NULL AND t.status IN ('Pending', 'Triggered'))
     RETURNING a.claimed_at`;
   return rows[0]?.claimed_at ?? null;
@@ -204,12 +205,12 @@ export async function completeManagerNotice(
     if (eligible) {
       if (which === 'notice') {
         await tx.$executeRaw`
-          UPDATE task_alerts SET status = 'NO_OWNER', recipient = ${recipient}, sent_at = now(), reminder_sent_at = NULL,
-                 claim_user_id = NULL, claimed_at = NULL, updated_at = now()
+          UPDATE task_alerts SET status = 'NO_OWNER', recipient = ${recipient}, sent_at = (now() AT TIME ZONE 'UTC'), reminder_sent_at = NULL,
+                 claim_user_id = NULL, claimed_at = NULL, updated_at = (now() AT TIME ZONE 'UTC')
            WHERE task_id = ${taskId}`;
       } else {
         await tx.$executeRaw`
-          UPDATE task_alerts SET reminder_sent_at = now(), claim_user_id = NULL, claimed_at = NULL, updated_at = now()
+          UPDATE task_alerts SET reminder_sent_at = (now() AT TIME ZONE 'UTC'), claim_user_id = NULL, claimed_at = NULL, updated_at = (now() AT TIME ZONE 'UTC')
            WHERE task_id = ${taskId}`;
       }
       return 'recorded';
@@ -223,7 +224,7 @@ export async function completeManagerNotice(
       await tx.$executeRaw`DELETE FROM task_alerts WHERE task_id = ${taskId}`;
     } else {
       await tx.$executeRaw`
-        UPDATE task_alerts SET claim_user_id = NULL, claimed_at = NULL, updated_at = now() WHERE task_id = ${taskId}`;
+        UPDATE task_alerts SET claim_user_id = NULL, claimed_at = NULL, updated_at = (now() AT TIME ZONE 'UTC') WHERE task_id = ${taskId}`;
     }
     return task?.assigned_user_id ? 'owner_assigned' : 'task_no_longer_eligible';
   });
@@ -233,6 +234,6 @@ export async function completeManagerNotice(
 export async function releaseManagerNotice(taskId: string, which: ManagerNotice, claimedAt: Date): Promise<void> {
   const marker = MARKER[which];
   await prisma.$executeRaw`
-    UPDATE task_alerts SET claim_user_id = NULL, claimed_at = NULL, updated_at = now()
-     WHERE task_id = ${taskId} AND claim_user_id = ${marker} AND claimed_at = ${claimedAt}`;
+    UPDATE task_alerts SET claim_user_id = NULL, claimed_at = NULL, updated_at = (now() AT TIME ZONE 'UTC')
+     WHERE task_id = ${taskId} AND claim_user_id = ${marker} AND claimed_at = CAST(${claimedAt.toISOString()} AS timestamp)`;
 }

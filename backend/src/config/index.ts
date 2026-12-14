@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import type { Config } from '../types';
+import { getMicrosoftConfig } from './microsoft';
 
 const INSECURE_DEFAULTS = [
   'change-me-in-production',
@@ -38,15 +39,9 @@ if (isProduction) {
   }
 }
 
-const microsoftClientId = process.env.MICROSOFT_CLIENT_ID || '';
-const microsoftClientSecret = process.env.MICROSOFT_CLIENT_SECRET || '';
-const microsoftEnabled = !!(
-  microsoftClientId &&
-  microsoftClientSecret &&
-  microsoftClientId !== 'your-client-id-here'
-);
+const microsoft = getMicrosoftConfig();
 
-if (isProduction && microsoftEnabled) {
+if (isProduction && microsoft.enabled) {
   const tokenEncKey = process.env.TOKEN_ENCRYPTION_KEY;
   if (!tokenEncKey || tokenEncKey.length < 32) {
     throw new Error(
@@ -72,15 +67,7 @@ const config: Config = {
   },
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
   ackTokenSecret,
-  microsoft: {
-    clientId: microsoftClientId,
-    clientSecret: microsoftClientSecret,
-    tenantId: process.env.MICROSOFT_TENANT_ID || 'common',
-    redirectUri:
-      process.env.MICROSOFT_REDIRECT_URI ||
-      'http://localhost:3001/api/auth/microsoft/callback',
-    enabled: microsoftEnabled,
-  },
+  microsoft,
   tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY,
 };
 

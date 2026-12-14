@@ -4,6 +4,8 @@ API test collection for Greenlight with 8 test folders and ~40 requests.
 
 ## Prerequisites
 
+Enable `LOCAL_AUTH_ENABLED=true` on the dedicated test API.
+
 - Greenlight backend running (local dev or Docker)
 - [Newman CLI](https://www.npmjs.com/package/newman) for command-line execution (optional)
 - [Postman desktop app](https://www.postman.com/downloads/) for GUI execution (optional)
@@ -33,7 +35,7 @@ npm install -g newman
 ### Local Dev (API on :3001)
 
 ```bash
-newman run collections/DeployFlow.postman_collection.json \
+newman run collections/Greenlight.postman_collection.json \
   -e environments/local.postman_environment.json \
   --delay-request 100
 ```
@@ -41,7 +43,7 @@ newman run collections/DeployFlow.postman_collection.json \
 ### Docker (API on :3001)
 
 ```bash
-newman run collections/DeployFlow.postman_collection.json \
+newman run collections/Greenlight.postman_collection.json \
   -e environments/docker.postman_environment.json \
   --delay-request 100
 ```
@@ -49,14 +51,14 @@ newman run collections/DeployFlow.postman_collection.json \
 ### From project root
 
 ```bash
-newman run testing/api/collections/DeployFlow.postman_collection.json \
+newman run testing/api/collections/Greenlight.postman_collection.json \
   -e testing/api/environments/local.postman_environment.json \
   --delay-request 100
 ```
 
 ## Importing into Postman Desktop
 
-1. **File > Import** — select `collections/DeployFlow.postman_collection.json`
+1. **File > Import** — select `collections/Greenlight.postman_collection.json`
 2. **File > Import** — select the environment file (`environments/local.postman_environment.json` or `docker`)
 3. Select the environment from the dropdown (top right)
 4. Click **Run collection** to execute all folders in order

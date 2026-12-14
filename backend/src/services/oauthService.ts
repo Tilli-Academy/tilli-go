@@ -44,7 +44,7 @@ export async function findOrCreateOAuthUser(data: OAuthUserData) {
         data: updateData,
       });
     }
-    logger.info({ email: data.email }, 'OAuth user found and tokens updated');
+    logger.info({ userId: user.id }, 'OAuth user found and tokens updated');
     return user;
   }
 
@@ -52,7 +52,7 @@ export async function findOrCreateOAuthUser(data: OAuthUserData) {
   user = await prisma.user.findUnique({ where: { email: data.email } });
 
   if (user) {
-    logger.info({ email: data.email }, 'Linking existing user to Microsoft OAuth');
+    if (user.oauthId) throw new Error('Account is already linked to a different Microsoft identity');
     const updateData: Record<string, unknown> = {
       oauthProvider: data.provider,
       oauthId: data.providerId,
@@ -71,14 +71,13 @@ export async function findOrCreateOAuthUser(data: OAuthUserData) {
       updateData.profilePicture = data.profilePicture;
     }
     user = await prisma.user.update({
-      where: { id: user.id },
+      where: { id: user.id, oauthId: null },
       data: updateData,
     });
     return user;
   }
 
   // Step 3: Create new user
-  logger.info({ email: data.email }, 'Creating new user from Microsoft OAuth');
   user = await prisma.user.create({
     data: {
       email: data.email,

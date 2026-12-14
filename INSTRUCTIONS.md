@@ -323,13 +323,15 @@ Triggered task emails include:
 
 ## Authentication
 
-### JWT Flow
+### Microsoft Entra sign-in
 
-1. **Register:** `POST /api/auth/register` with `{ email, password, name }`
-2. **Login:** `POST /api/auth/login` with `{ email, password }`
-3. Both return `{ token, user }` — store the token
-4. Include `Authorization: Bearer <token>` on all `/api/tasks/*` and `/api/projects/*` requests
-5. Tokens expire after 24 hours
+Greenlight uses the existing Microsoft authorization-code flow with PKCE and OAuth state. Configure a single-tenant Entra web application and assign the staff group to it with **Assignment required** enabled. Greenlight provisions first-time sign-ins with the standard `user` role. Manage Greenlight approvals through its own roles.
+
+Set `MICROSOFT_TENANT_ID` to the tenant GUID, and configure `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, and `TOKEN_ENCRYPTION_KEY` on the API. Set `MICROSOFT_REDIRECT_URI` to the exact registered callback, such as `https://greenlight.example.com/api/auth/microsoft/callback`. Set `FRONTEND_URL` to the public app origin. The interactive app uses delegated `User.Read` for the optional profile photo. Use separate app credentials for attachment storage and mail. Production sign-in requires HTTPS.
+
+### Local demo and test access
+
+Set `LOCAL_AUTH_ENABLED=true` on the API and restart it to enable local password sign-in and the registration API. Keep this setting off in the staff deployment. For automated tests, `POST /api/auth/register` accepts email, password and name, and `POST /api/auth/login` returns `{ token, user }`. JWTs expire after 24 hours.
 
 ### Frontend Auth
 
@@ -340,10 +342,26 @@ The `ProtectedRoute` component redirects to `/login` if no token is present.
 ### Public Endpoints
 
 These do **not** require JWT:
-- `POST /api/auth/register`
-- `POST /api/auth/login`
+- `POST /api/auth/register` (local auth only)
+- `POST /api/auth/login` (local auth only)
 - `GET /api/acknowledge` (protected by HMAC-signed token instead)
 - `GET /health`
+
+---
+
+## Microsoft Graph integrations
+
+### SharePoint attachments
+
+Set `ATTACHMENT_STORAGE_PROVIDER=sharepoint` on the API. Provide `SHAREPOINT_CLIENT_ID` and `SHAREPOINT_CLIENT_SECRET` for a dedicated app registration. Configure the target document library and a pre-created folder with `SHAREPOINT_DRIVE_ID` and `SHAREPOINT_FOLDER_ID`. Use the organization tenant GUID from `MICROSOFT_TENANT_ID`. Grant the app `Sites.Selected` and assign it write access only to the Greenlight site. [Microsoft Graph selected permissions](https://learn.microsoft.com/en-us/graph/permissions-selected-overview)
+
+New uploads use the configured provider. Downloads use the provider recorded on each attachment, so keep the existing volume mounted and backed up when enabling SharePoint. Keep the SharePoint credentials configured if you switch new uploads back to local storage. The API authorizes downloads and proxies the content without exposing temporary SharePoint links. The 10 MB upload limit and file validation still apply.
+
+### Graph notification mailbox
+
+Set `MICROSOFT_MAIL_ENABLED=true` on the worker. Set `MICROSOFT_MAIL_CLIENT_ID`, `MICROSOFT_MAIL_CLIENT_SECRET`, `MICROSOFT_TENANT_ID`, and `MICROSOFT_MAIL_FROM`. Scope the mail application to the designated mailbox with Exchange Online Application RBAC and the `Application Mail.Send` role. Check for existing tenant-wide grants on the same mail app because permissions are additive. [Exchange Online Application RBAC](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac)
+
+The worker uses this transport for start alerts, completion notifications, and release-manager notices. It records Graph acceptance and retains a copy in Sent Items. Acceptance alone does not confirm recipient delivery. Verify delivery and the task links from a test cutover before enabling real project alerts. [Graph sendMail](https://learn.microsoft.com/en-us/graph/api/user-sendmail)
 
 ---
 
@@ -383,19 +401,16 @@ Returns: `{ lastRunAt, lastRunDurationMs, tasksEnqueued, tasksBlocked, tasksUnbl
 ### Routing
 
 The frontend uses **HashRouter** for compatibility with reverse proxies and VS Code port forwarding. URLs use hash fragments:
-- `http://localhost:3000/#/` — Landing page
+- `http://localhost:3000/#/` — Greenlight sign-in
 - `http://localhost:3000/#/dashboard` — Dashboard
 - `http://localhost:3000/#/projects` — Projects
 - `http://localhost:3000/#/tasks` — Task Grid
 - `http://localhost:3000/#/login` — Login
-- `http://localhost:3000/#/signup` — Sign Up
 - `http://localhost:3000/#/profile` — Profile
 
 ### Pages
 
-- **Landing** (`/`) — Public marketing page with hero section, features, and CTA buttons
-- **Login** (`/login`) — Email/password login form with link to Sign Up
-- **Sign Up** (`/signup`) — Registration form with link to Login
+- **Login** (`/login`) — Microsoft Entra sign-in and optional local demo sign-in
 - **Dashboard** (`/dashboard`) — Overview cards showing task counts by status and a recent tasks table, scoped to selected project
 - **Projects** (`/projects`) — Project list with create form; click a project to select it as active
 - **Tasks** (`/tasks`) — AG Grid Excel-like editor with Add Task, Delete Selected, and inline cell editing, scoped to selected project

@@ -16,7 +16,7 @@ Five services: `frontend`, `api`, `worker`, `postgres`, `redis`.
 backend/   server.ts, prisma/schema.prisma, prisma/seed.ts
   src/     app.ts, config/, controllers/, routes/, middleware/, services/, validators/, utils/
 worker/    index.ts, src/processors/, src/queues/, src/services/, src/config/
-frontend/  src/App.tsx, components/{auth,landing,dashboard,grid,projects,acknowledge,layout,profile}/
+frontend/  src/App.tsx, components/{auth,dashboard,grid,projects,acknowledge,layout,profile}/
   src/     hooks/useTaskData, services/api.ts, utils/constants.ts
 docker/    docker-compose.yml, *.Dockerfile, api-entrypoint.sh, nginx/nginx.conf, .env
 ```
@@ -40,8 +40,7 @@ docker/    docker-compose.yml, *.Dockerfile, api-entrypoint.sh, nginx/nginx.conf
 ## Frontend Pages
 | Route | Component | Auth | Description |
 |---|---|---|---|
-| `/#/` | LandingPage | Public | Marketing page |
-| `/#/login`, `/#/signup` | Login, SignUp | Public | Auth pages |
+| `/#/`, `/#/login` | Sign in | Public | Microsoft Entra sign-in |
 | `/#/acknowledge` | AcknowledgePage | Token | Email acknowledgement |
 | `/#/dashboard` | Dashboard | JWT | Status cards, pie chart, recent tasks |
 | `/#/projects` | Projects | JWT | Project list + create |
@@ -108,7 +107,7 @@ Scheduler runs in API process every 60s. Phase 1: unblock Blocked→Pending. Pha
 Startup: postgres+redis (healthy) → api (healthy) → frontend; postgres+redis → worker.
 Nginx: SPA `try_files`, `/api/` proxied to the `api` service, re-resolved through Docker DNS (`resolver 127.0.0.11`) so recreating the API doesn't leave the UI on 502; gzip enabled.
 Email: the worker only sends real mail when both `SMTP_HOST` and `SMTP_USER` are set; otherwise it logs a mock. For Mailpit use `SMTP_HOST=mailpit SMTP_PORT=1025 SMTP_USER=any SMTP_PASS=any`.
-Demo data: `docker compose exec api npm run db:seed:cr:built` (demo admin `vikram@example.com` / `Demo@12345`). `DEMO_TOOLS=true` enables the live-rehearsal button on the Timeline.
+Demo data (disposable databases only): `docker compose exec api npm run db:seed:cr:built` (demo admin `john.doe@example.com` / `Demo@12345`). `DEMO_TOOLS=true` enables the live-rehearsal button on the Timeline.
 Build args: `REACT_APP_API_URL=./api`, `PUBLIC_URL=.` (proxy compatibility).
 Prisma binary targets include `linux-musl-openssl-3.0.x` for Alpine.
 

@@ -6,17 +6,15 @@ export class LoginPage {
   readonly emailInput: Locator;
   readonly passwordInput: Locator;
   readonly signInButton: Locator;
-  readonly signUpLink: Locator;
   readonly errorMessage: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    this.heading = page.getByRole('heading', { name: /login/i });
+    this.heading = page.getByRole('heading', { name: 'Greenlight' });
     this.emailInput = page.getByLabel('Email');
     this.passwordInput = page.getByLabel('Password');
-    this.signInButton = page.getByRole('button', { name: 'Sign In', exact: true });
-    this.signUpLink = page.getByRole('link', { name: /sign up/i });
-    this.errorMessage = page.locator('.text-destructive');
+    this.signInButton = page.getByRole('button', { name: 'Sign in', exact: true });
+    this.errorMessage = page.getByRole('alert');
   }
 
   async goto() {

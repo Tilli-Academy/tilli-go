@@ -85,14 +85,14 @@ Lists: `GET /api/lists` (active; `?all=1` everything + usage for admins), `POST 
 `PATCH /api/lists/values/:id`, `PUT /api/lists/:list/order`, `DELETE /api/lists/values/:id` (unused only).
 
 ## Demo data
+Use a disposable demo database. The seed replaces its marked demo change requests and two demo release projects. Set `LOCAL_AUTH_ENABLED=true` on the demo API to use these accounts.
 ```bash
-cd backend && DATABASE_URL=... npm run db:seed:cr   # safe to re-run (from a checkout with dev dependencies)
+cd backend && DATABASE_URL=... npm run db:seed:cr
 docker compose exec api npm run db:seed:cr:built    # the same, inside the running API container
 ```
-Logins (password `Demo@12345`): `priya@example.com` (developer, role user), `vikram@example.com` / `anita@example.com` (approvers, role admin).
+Logins (password `Demo@12345`): `jane.doe@example.com` (standard user), `john.doe@example.com` and `jordan.lee@example.com` (approvers).
 
 ## Not done yet
-- Attachments are stored on a Docker volume; next step is SharePoint via Microsoft Graph.
 - Backup owner per task, and making the no-owner reminder interval an Admin setting (follow-up PR).
 
 # Cutover planning rules + Timeline

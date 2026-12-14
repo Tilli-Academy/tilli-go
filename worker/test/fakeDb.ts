@@ -100,7 +100,7 @@ export function installFakeDb(prisma: any, state: FakeState) {
     if (sql.includes('array_append')) {
       // completeStartAlert: [ownerId, messageId, attempts, taskId, ownerId, claimedAt]
       const [ownerId, messageId, attempts, , , claimedAt] = v;
-      if (a.claimUserId !== ownerId || a.claimedAt?.getTime() !== claimedAt.getTime()) return 0;
+      if (a.claimUserId !== ownerId || a.claimedAt?.getTime() !== new Date(claimedAt).getTime()) return 0;
       a.notifiedUserIds.push(ownerId);
       Object.assign(a, { status: 'SENT', sentAt: new Date(), messageId, attempts, claimUserId: null, claimedAt: null });
       return 1;
@@ -111,7 +111,7 @@ export function installFakeDb(prisma: any, state: FakeState) {
       Object.assign(a, { status: 'NO_OWNER', recipient: v[0], sentAt: new Date(), reminderSentAt: null, claimUserId: null, claimedAt: null });
       return 1;
     }
-    if (sql.includes('reminder_sent_at = now()')) {
+    if (sql.includes('SET reminder_sent_at =')) {
       if (state.failRecord) throw new Error('database unavailable');
       Object.assign(a, { reminderSentAt: new Date(), claimUserId: null, claimedAt: null });
       return 1;
@@ -127,7 +127,7 @@ export function installFakeDb(prisma: any, state: FakeState) {
     }
     // releaseStartAlert / releaseManagerNotice: [taskId, ownerId or marker, claimedAt]
     const [, ownerId, claimedAt] = v;
-    if (a.claimUserId !== ownerId || a.claimedAt?.getTime() !== claimedAt.getTime()) return 0;
+    if (a.claimUserId !== ownerId || a.claimedAt?.getTime() !== new Date(claimedAt).getTime()) return 0;
     Object.assign(a, { claimUserId: null, claimedAt: null });
     return 1;
   });

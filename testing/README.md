@@ -16,12 +16,12 @@ Automated test suites for Greenlight: API tests (Postman/Newman) and E2E browser
 npm install -g newman
 
 # Run against local dev (API on :3001)
-newman run testing/api/collections/DeployFlow.postman_collection.json \
+newman run testing/api/collections/Greenlight.postman_collection.json \
   -e testing/api/environments/local.postman_environment.json \
   --delay-request 100
 
 # Run against Docker (API on :3001)
-newman run testing/api/collections/DeployFlow.postman_collection.json \
+newman run testing/api/collections/Greenlight.postman_collection.json \
   -e testing/api/environments/docker.postman_environment.json \
   --delay-request 100
 ```
@@ -84,7 +84,7 @@ testing/
   api/
     README.md                        # Postman/Newman guide
     collections/
-      DeployFlow.postman_collection.json
+      Greenlight.postman_collection.json
     environments/
       local.postman_environment.json
       docker.postman_environment.json

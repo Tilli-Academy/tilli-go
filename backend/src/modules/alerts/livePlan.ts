@@ -11,11 +11,11 @@ import prisma from '../../config/prisma';
 const CODE = 'LIVE';
 
 const PEOPLE = [
-  { key: 'rahul', email: 'rahul@example.com', name: 'Rahul Verma' },
-  { key: 'priya', email: 'priya@example.com', name: 'Priya Nair' },
-  { key: 'sneha', email: 'sneha@example.com', name: 'Sneha Iyer' },
-  { key: 'arjun', email: 'arjun@example.com', name: 'Arjun Mehta' },
-  { key: 'partner', email: 'evan@partner.example', name: 'Evan (partner)' },
+  { key: 'alex', email: 'alex.smith@example.com', name: 'Alex Smith' },
+  { key: 'jane', email: 'jane.doe@example.com', name: 'Jane Doe' },
+  { key: 'sam', email: 'sam.taylor@example.com', name: 'Sam Taylor' },
+  { key: 'casey', email: 'casey.morgan@example.com', name: 'Casey Morgan' },
+  { key: 'partner', email: 'robin.blake@partner.example', name: 'Robin Blake (partner)' },
 ] as const;
 
 export async function resetLivePlan() {
@@ -42,14 +42,14 @@ export async function resetLivePlan() {
   });
 
   const rows = [
-    { seq: 1, system: 'Gateway', taskName: 'Stop the API gateway', team: 'Infrastructure', user: 'rahul', start: -20, end: 1,
+    { seq: 1, system: 'Gateway', taskName: 'Stop the API gateway', team: 'Infrastructure', user: 'alex', start: -20, end: 1,
       status: 'Acknowledged', actualStart: -18, notes: 'Mark this Completed during the demo to release LIVE-2.' },
-    { seq: 2, system: 'Database', taskName: 'Run database migration', team: 'DBA', user: 'priya', start: 1, end: 15,
+    { seq: 2, system: 'Database', taskName: 'Run database migration', team: 'DBA', user: 'jane', start: 1, end: 15,
       notes: '1. Confirm the backup finished.\n2. Run the migration script.\n3. Check row counts, then mark Completed.' },
-    { seq: 3, system: 'Web app', taskName: 'Deploy web app release 3.4', team: 'App Support', user: 'sneha', start: 1, end: 20 },
+    { seq: 3, system: 'Web app', taskName: 'Deploy web app release 3.4', team: 'App Support', user: 'sam', start: 1, end: 20 },
     { seq: 4, system: 'Business', taskName: 'Business sign-off', team: 'Business', user: null, start: 2, end: 10 },
     { seq: 5, system: 'Payments', taskName: 'Enable payments integration', team: 'Payments', user: 'partner', start: 2, end: 12 },
-    { seq: 6, system: 'Web app', taskName: 'Post-deploy smoke test', team: 'QA', user: 'arjun', start: 4, end: 25 },
+    { seq: 6, system: 'Web app', taskName: 'Post-deploy smoke test', team: 'QA', user: 'casey', start: 4, end: 25 },
   ];
 
   const taskIds: Record<number, string> = {};
