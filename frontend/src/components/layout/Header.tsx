@@ -53,9 +53,11 @@ export default function Header({ onToggleMobile }: HeaderProps) {
   const location = useLocation();
   const title =
     pageTitles[location.pathname] ||
-    (location.pathname.startsWith("/change-requests/") ? "Change Request" : "Tilli-go");
+    (location.pathname.startsWith("/change-requests/") ? "Change Request" : "Greenlight");
   const { projects, selectedProjectId, setSelectedProjectId, projectsLoading } =
     useContext(ProjectContext);
+  // The Change Requests list carries its own page title, so the header stays bare there.
+  const isCrList = location.pathname === "/change-requests";
 
   // Prefer the stored user (set on login, includes the OAuth profile picture);
   // fall back to the JWT payload.
@@ -85,7 +87,7 @@ export default function Header({ onToggleMobile }: HeaderProps) {
         >
           <MenuIcon />
         </button>
-        <h1 className="dfh-title">{title}</h1>
+        {isCrList ? null : <h1 className="dfh-title">{title}</h1>}
         {/* Tasks and Timeline are opened from a change request: link back to it. */}
         {(location.pathname === "/tasks" || location.pathname === "/timeline") &&
           projects.find((p) => p.id === selectedProjectId)?.changeRequests?.map((c) => (
@@ -116,7 +118,7 @@ export default function Header({ onToggleMobile }: HeaderProps) {
                   getInitials(user.email)
                 )}
               </span>
-              <span className="dfh-email">{user.email}</span>
+              {isCrList ? null : <span className="dfh-email">{user.email}</span>}
             </Link>
           </>
         )}

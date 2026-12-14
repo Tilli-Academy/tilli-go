@@ -24,9 +24,9 @@ test.describe('Complete Page — error cases', () => {
     await expect(completePage.errorHeading).toBeVisible({ timeout: 10_000 });
   });
 
-  test('shows Tilli-go title', async () => {
+  test('shows Greenlight title', async () => {
     await completePage.gotoWithoutParams();
-    await expect(completePage.title).toContainText('Tilli-go');
+    await expect(completePage.title).toContainText('Greenlight');
   });
 });
 

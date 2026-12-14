@@ -12,7 +12,6 @@ import {
 } from "../dashboard/DashboardIcons";
 import type { IconProps } from "../dashboard/DashboardIcons";
 import "./sidebar.css";
-import tilliLogo from "../../assets/tilli-logo.png";
 import { usePermissions } from "../../hooks/usePermissions";
 
 interface NavItem {
@@ -82,9 +81,7 @@ export default function Sidebar({ isCollapsed, isMobileOpen, onToggleCollapse, o
     >
       {/* Brand + Desktop Toggle */}
       <div className="dfs-brand h-14">
-        {/* the official Tilli mark: the left part of the logo image, never redrawn */}
-        <span className="dfs-mark" aria-hidden="true" style={{ backgroundImage: `url(${tilliLogo})` }} />
-        <span className="dfs-wordmark">Tilli-go</span>
+        <span className="dfs-wordmark">Greenlight</span>
         <button
           onClick={onToggleCollapse}
           className="dfs-toggle hidden md:flex"

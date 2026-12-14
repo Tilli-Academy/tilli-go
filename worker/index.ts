@@ -8,7 +8,7 @@ import connection from './src/config/redis';
 import { MAIL_SETTINGS_KEY, mailSettings } from './src/services/mailSettings';
 import { startHeartbeat } from './src/health';
 
-logger.info('Tilli-go worker started');
+logger.info('Greenlight worker started');
 startHeartbeat([taskWorker, emailWorker]);
 // The worker is the one that sends, so it tells the API (via Redis) what it really uses.
 async function publishMailSettings(): Promise<void> {

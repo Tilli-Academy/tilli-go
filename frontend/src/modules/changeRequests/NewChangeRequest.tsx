@@ -8,8 +8,9 @@ import { useLists } from '../../hooks/useLists';
 import { DEFAULT_TIME_ZONE } from '../../utils/zoneTime';
 import { crApi } from './api';
 import type { Conflict, CrMeta } from './types';
-import ChangeFields, { emptyForm, payload, type CrForm } from './ChangeFields';
-import { btnGhost, btnPrimary, card, crNo, inputCls, labelCls } from './ui';
+import ChangeFields, { FieldRow, emptyForm, payload, type CrForm } from './ChangeFields';
+import RichSelect, { personOptions } from './RichSelect';
+import { btnGhost, btnPrimary, card, crNo, inputCls } from './ui';
 
 function currentUserId(): string | null {
   try { return (JSON.parse(localStorage.getItem('user') || 'null') as { id?: string } | null)?.id ?? null; } catch { return null; }
@@ -28,6 +29,7 @@ export default function NewChangeRequest() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [conflicts, setConflicts] = useState<Conflict[]>([]);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const set = <K extends keyof CrForm>(k: K, v: CrForm[K]) => setF((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -62,6 +64,7 @@ export default function NewChangeRequest() {
     e.preventDefault();
     setSaving(true);
     setErrors({});
+    setFormError(null);
     try {
       const body = payload(f, timeZone);
       const res = await crApi.create({
@@ -78,6 +81,7 @@ export default function NewChangeRequest() {
         setErrors(Object.fromEntries(err.response.data.details.map((d) => [d.field, d.message])));
         toast('Please fix the highlighted fields');
       } else toast(getErrorMessage(err));
+      setFormError(getErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -85,15 +89,30 @@ export default function NewChangeRequest() {
 
   return (
     <div className="flex-1 overflow-y-auto">
-      <form onSubmit={submit} className="p-4 sm:p-6 max-w-4xl mx-auto space-y-5">
+      <form onSubmit={submit} className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5">
         <div>
           <Link to="/change-requests" className="text-sm text-primary hover:underline">← All change requests</Link>
           <h2 className="mt-1 text-xl font-semibold text-text-primary">New Change Request</h2>
         </div>
 
-        <section className={`${card} p-5`}>
+        <section className={`${card} p-5 sm:p-6`}>
           {lists && meta ? (
-            <ChangeFields f={f} set={set} lists={lists} users={meta.users} errors={errors} timeZone={timeZone} />
+            <ChangeFields
+              split f={f} set={set} lists={lists} users={meta.users} errors={errors} timeZone={timeZone}
+              aside={
+                <>
+                  <FieldRow label="Reporter" htmlFor="cr-reporter">
+                    <RichSelect id="cr-reporter" value={reporterId} onChange={setReporterId} options={personOptions(meta.users)} />
+                  </FieldRow>
+                  <FieldRow label="Project" htmlFor="cr-project">
+                    <select id="cr-project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className={inputCls}>
+                      <option value="">Choose later</option>
+                      {projects.map((p) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
+                    </select>
+                  </FieldRow>
+                </>
+              }
+            />
           ) : (
             <p className="text-sm text-text-muted">Loading…</p>
           )}
@@ -104,23 +123,9 @@ export default function NewChangeRequest() {
               <ul className="mt-2 space-y-1">{conflicts.map((c) => <li key={c.id}>{crNo(c.number)} · {c.title} <span className="text-rose-500">({c.assignee.name})</span></li>)}</ul>
             </div>
           )}
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="cr-reporter" className={labelCls}>Reporter</label>
-              <select id="cr-reporter" value={reporterId} onChange={(e) => setReporterId(e.target.value)} className={inputCls}>
-                {meta?.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="cr-project" className={labelCls}>Project</label>
-              <select id="cr-project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className={inputCls}>
-                <option value="">Choose later</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
-              </select>
-            </div>
-          </div>
         </section>
+
+        {formError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">Could not create the change request: {formError}</p>}
 
         <div className="flex justify-end gap-2 pb-6">
           <Link to="/change-requests" className={btnGhost}>Cancel</Link>

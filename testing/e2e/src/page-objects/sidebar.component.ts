@@ -20,7 +20,7 @@ export class SidebarComponent {
     this.profileLink = this.sidebar.getByRole('link', { name: 'Profile' });
     this.logoutButton = this.sidebar.getByRole('button', { name: /logout/i });
     this.collapseButton = this.sidebar.getByLabel(/collapse sidebar|expand sidebar/i);
-    this.brand = this.sidebar.getByText('Tilli-go');
+    this.brand = this.sidebar.getByText('Greenlight');
   }
 
   /** Get the active (highlighted) navigation link. */

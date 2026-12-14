@@ -83,7 +83,7 @@ export default function CompletePage() {
         transition={{ duration: 0.4, ease: 'easeOut' }}
         className="bg-surface rounded-card shadow-card p-6 sm:p-8 w-full max-w-[440px]"
       >
-        <h1 className="text-sm font-semibold text-text-secondary tracking-widest uppercase mb-5 text-center">Tilli-go</h1>
+        <h1 className="text-sm font-semibold text-text-secondary tracking-widest uppercase mb-5 text-center">Greenlight</h1>
         <p className="sr-only" role="status" aria-live="polite">{announce(view, 'complete')}</p>
 
         {view === 'loading' && (

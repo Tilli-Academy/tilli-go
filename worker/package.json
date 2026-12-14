@@ -1,7 +1,7 @@
 {
-  "name": "tilli-go-worker",
+  "name": "greenlight-worker",
   "version": "1.0.0",
-  "description": "Tilli-go BullMQ worker service",
+  "description": "Greenlight BullMQ worker service",
   "main": "dist/index.js",
   "scripts": {
     "predev": "node scripts/prisma-generate.mjs",

@@ -21,7 +21,7 @@ services:
           memory: 1G
           cpus: "1.0"
     networks:
-      - tilli-go
+      - greenlight
 
   redis:
     image: redis:7-alpine
@@ -42,7 +42,7 @@ services:
           memory: 512M
           cpus: "0.5"
     networks:
-      - tilli-go
+      - greenlight
 
   api:
     build:
@@ -91,7 +91,7 @@ services:
           memory: 512M
           cpus: "1.0"
     networks:
-      - tilli-go
+      - greenlight
 
   worker:
     build:
@@ -111,7 +111,7 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       EMAIL_DOMAIN: ${EMAIL_DOMAIN:-tilli.pro}
       EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-}
-      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Tilli-go}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Greenlight}
       ALERT_ALLOWED_DOMAINS: ${ALERT_ALLOWED_DOMAINS:-}
       ALERT_RELEASE_MANAGER_EMAIL: ${ALERT_RELEASE_MANAGER_EMAIL:-}
       ALERT_REPLY_TO: ${ALERT_REPLY_TO:-}
@@ -139,7 +139,7 @@ services:
           memory: 512M
           cpus: "1.0"
     networks:
-      - tilli-go
+      - greenlight
 
   frontend:
     build:
@@ -160,7 +160,7 @@ services:
           memory: 128M
           cpus: "0.5"
     networks:
-      - tilli-go
+      - greenlight
 
   # Optional local inbox for demos/testing: catches every email the worker sends.
   # Start with `--profile mail` and set SMTP_HOST=mailpit SMTP_PORT=1025 SMTP_USER/PASS=any.
@@ -175,7 +175,7 @@ services:
     ports:
       - "${MAILPIT_PORT:-8025}:8025"
     networks:
-      - tilli-go
+      - greenlight
 
 volumes:
   pgdata:
@@ -183,5 +183,5 @@ volumes:
   uploads:
 
 networks:
-  tilli-go:
+  greenlight:
     driver: bridge

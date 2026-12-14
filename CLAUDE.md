@@ -1,7 +1,7 @@
-# Tilli-go — AI Agent Instructions
+# Greenlight — AI Agent Instructions
 
 ## Project Overview
-Tilli-go is a deployment task orchestration system replacing Excel-based tracking with an automated, event-driven platform. Multi-project task management, AG Grid editing, dashboard with pie chart, scheduling, email notifications, audit trail, Docker deployment.
+Greenlight is a deployment task orchestration system replacing Excel-based tracking with an automated, event-driven platform. Multi-project task management, AG Grid editing, dashboard with pie chart, scheduling, email notifications, audit trail, Docker deployment.
 
 ## Architecture
 ```
@@ -140,7 +140,7 @@ DATABASE_URL="postgresql://tilligo:change-me-in-production@localhost:5436/tillig
 
 ## Environment Variables
 **Required:** `DATABASE_URL`, `JWT_SECRET`, `ACK_TOKEN_SECRET`
-**Optional:** `REDIS_HOST` (localhost), `REDIS_PORT` (6379), `API_PORT` (3001), `FRONTEND_URL` (http://localhost:3000), `SMTP_HOST/PORT/USER/PASS` (mock if blank), `EMAIL_DOMAIN` (tilli.pro), `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` (Tilli-go), `ACK_TOKEN_EXPIRY_MS` (7 days)
+**Optional:** `REDIS_HOST` (localhost), `REDIS_PORT` (6379), `API_PORT` (3001), `FRONTEND_URL` (http://localhost:3000), `SMTP_HOST/PORT/USER/PASS` (mock if blank), `EMAIL_DOMAIN` (tilli.pro), `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` (Greenlight), `ACK_TOKEN_EXPIRY_MS` (7 days)
 **Docker-only:** `POSTGRES_PORT` (5436), `REDIS_PORT` (6381), `API_PORT` (3001), `FRONTEND_PORT` (3000)
 
 ## Migrations

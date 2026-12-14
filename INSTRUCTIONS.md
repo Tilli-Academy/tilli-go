@@ -1,4 +1,4 @@
-# Tilli-go — Setup & Configuration Instructions
+# Greenlight — Setup & Configuration Instructions
 
 ## Table of Contents
 

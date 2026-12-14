@@ -4,7 +4,7 @@ import logger from '../../config/logger';
 // The worker sends every email, so it is the only place the sender, reply-to and
 // release-manager address are defined. It publishes them to Redis on start-up and
 // the API just shows them: the UI can't drift from the real sender.
-const MAIL_SETTINGS_KEY = 'tilli-go:mail-settings';
+const MAIL_SETTINGS_KEY = 'greenlight:mail-settings';
 
 export interface MailSettings {
   fromName: string;

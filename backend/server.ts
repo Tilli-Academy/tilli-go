@@ -9,7 +9,7 @@ const PORT = config.apiPort;
 const SHUTDOWN_TIMEOUT_MS = 25_000;
 
 const server = app.listen(PORT, () => {
-  logger.info(`Tilli-go API running on port ${PORT}`);
+  logger.info(`Greenlight API running on port ${PORT}`);
   scheduler.start();
 });
 

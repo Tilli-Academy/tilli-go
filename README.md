@@ -1,4 +1,4 @@
-# Tilli-go
+# Greenlight
 
 A production-grade deployment task orchestration and automation system. Replaces Excel-based deployment tracking with a scalable, event-driven platform featuring multi-project support, an Excel-like UI, automated scheduling, email notifications, and task dependency management.
 
@@ -47,7 +47,7 @@ PostgreSQL ---- Redis
 
 ```bash
 # 1. Clone and install
-git clone <repo-url> && cd tilli-go
+git clone <repo-url> && cd greenlight
 cd backend && npm install && cd ..
 cd worker && npm install && cd ..
 cd frontend && npm install && cd ..
@@ -218,7 +218,7 @@ Pending ──→ Triggered ──→ Acknowledged ──→ Completed
 ## Project Structure
 
 ```
-tilli-go/
+greenlight/
 ├── backend/                # Express API + Scheduler
 │   ├── prisma/             # Schema, migrations, seed
 │   └── src/

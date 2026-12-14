@@ -24,8 +24,8 @@ test.describe('Acknowledge Page', () => {
     await expect(ack.errorHeading).toBeVisible({ timeout: 10_000 });
   });
 
-  test('shows Tilli-go title', async () => {
+  test('shows Greenlight title', async () => {
     await ack.gotoWithoutParams();
-    await expect(ack.title).toContainText('Tilli-go');
+    await expect(ack.title).toContainText('Greenlight');
   });
 });

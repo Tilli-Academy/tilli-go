@@ -141,7 +141,7 @@ export async function sendMailInternal(
 /** `to` is decided by the caller (the task owner's company address); never guessed here. */
 export async function sendCompletionEmail(task: TaskForEmail, to: string): Promise<EmailResult> {
   if (!task.assignedUser) throw new Error('Completion email needs an owner');
-  const subject = `[Tilli-go] Task ready for completion: ${task.taskName}`;
+  const subject = `[Greenlight] Task ready for completion: ${task.taskName}`;
   const completeUrl = buildCompleteUrl(task.id, task.assignedUser.id, task.plannedEndTime);
   const html = buildCompletionEmailHtml(task, completeUrl);
   return sendMailInternal(to, subject, html, 'COMPLETION EMAIL SENT');

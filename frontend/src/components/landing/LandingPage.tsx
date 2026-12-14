@@ -130,7 +130,7 @@ export default function LandingPage() {
             {/* the official Tilli mark (left part of the logo image) */}
             <span aria-hidden="true" className="inline-block h-7 w-[26px] bg-no-repeat bg-left"
               style={{ backgroundImage: `url(${tilliLogo})`, backgroundSize: 'auto 100%' }} />
-            Tilli-go
+            Greenlight
           </motion.span>
           <motion.div
             className="flex items-center gap-3"
@@ -362,7 +362,7 @@ export default function LandingPage() {
 
       {/* ── Footer ──────────────────────────────────────────────────── */}
       <footer className="py-8 text-center text-sm text-text-muted border-t border-border">
-        &copy; {new Date().getFullYear()} Tilli-go. All rights reserved.
+        &copy; {new Date().getFullYear()} Greenlight. All rights reserved.
       </footer>
     </div>
   );

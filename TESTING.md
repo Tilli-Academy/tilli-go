@@ -1,4 +1,4 @@
-# Tilli-go — Testing Guide
+# Greenlight — Testing Guide
 
 ## Table of Contents
 

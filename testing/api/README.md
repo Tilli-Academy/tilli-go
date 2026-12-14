@@ -1,10 +1,10 @@
-# Tilli-go — Postman API Tests
+# Greenlight — Postman API Tests
 
-API test collection for Tilli-go with 8 test folders and ~40 requests.
+API test collection for Greenlight with 8 test folders and ~40 requests.
 
 ## Prerequisites
 
-- Tilli-go backend running (local dev or Docker)
+- Greenlight backend running (local dev or Docker)
 - [Newman CLI](https://www.npmjs.com/package/newman) for command-line execution (optional)
 - [Postman desktop app](https://www.postman.com/downloads/) for GUI execution (optional)
 

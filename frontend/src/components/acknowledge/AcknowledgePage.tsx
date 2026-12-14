@@ -86,7 +86,7 @@ export default function AcknowledgePage() {
         transition={{ duration: 0.4, ease: 'easeOut' }}
         className="bg-surface rounded-card shadow-card p-6 sm:p-8 w-full max-w-[440px]"
       >
-        <h1 className="text-sm font-semibold text-text-secondary tracking-widest uppercase mb-5 text-center">Tilli-go</h1>
+        <h1 className="text-sm font-semibold text-text-secondary tracking-widest uppercase mb-5 text-center">Greenlight</h1>
         <p className="sr-only" role="status" aria-live="polite">{announce(view, 'acknowledge')}</p>
 
         {view === 'loading' && (
@@ -142,7 +142,7 @@ export default function AcknowledgePage() {
               <dt className="text-text-secondary">Status</dt><dd><span className="inline-block px-2 py-0.5 rounded text-xs font-medium bg-violet-100 text-violet-800">{result.status}</span></dd>
               {result.actualStartTime && (<><dt className="text-text-secondary">Actual start</dt><dd className="text-text-primary">{whenWithUtc(result.actualStartTime, task?.timeZone ?? 'UTC')}</dd></>)}
             </dl>
-            <p className="text-xs text-text-secondary mt-2">Mark it Completed in Tilli-go when you're done.</p>
+            <p className="text-xs text-text-secondary mt-2">Mark it Completed in Greenlight when you're done.</p>
           </motion.div>
         )}
 

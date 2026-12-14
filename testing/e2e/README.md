@@ -1,11 +1,11 @@
-# Tilli-go — Playwright E2E Tests
+# Greenlight — Playwright E2E Tests
 
-End-to-end browser tests for Tilli-go using Playwright.
+End-to-end browser tests for Greenlight using Playwright.
 
 ## Prerequisites
 
 - Node.js 18+
-- Tilli-go frontend and backend running (local dev or Docker)
+- Greenlight frontend and backend running (local dev or Docker)
 
 ## Setup
 

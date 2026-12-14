@@ -1,7 +1,7 @@
 {
-  "name": "tilli-go-backend",
+  "name": "greenlight-backend",
   "version": "1.0.0",
-  "description": "Tilli-go API server",
+  "description": "Greenlight API server",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch server.ts",

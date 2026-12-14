@@ -46,7 +46,7 @@ export interface ListFilters {
   projectId?: string;
 }
 
-/** Cutover progress for linked Tilli-go projects: { projectId: { total, completed, blocked } } */
+/** Cutover progress for linked Greenlight projects: { projectId: { total, completed, blocked } } */
 async function cutoverStats(projectIds: string[]) {
   if (projectIds.length === 0) return {} as Record<string, { total: number; completed: number; blocked: number }>;
   const rows = await prisma.task.groupBy({ by: ['projectId', 'status'], where: { projectId: { in: projectIds } }, _count: true });

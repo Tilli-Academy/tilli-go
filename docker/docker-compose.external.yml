@@ -46,7 +46,7 @@ services:
           memory: 384M
           cpus: "1.0"
     networks:
-      - tilli-go
+      - greenlight
 
   worker:
     build:
@@ -67,7 +67,7 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       EMAIL_DOMAIN: ${EMAIL_DOMAIN:-tilli.pro}
       EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-}
-      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Tilli-go}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Greenlight}
       EMAIL_FALLBACK_TEAM: ${EMAIL_FALLBACK_TEAM:-ops}
       MICROSOFT_MAIL_ENABLED: ${MICROSOFT_MAIL_ENABLED:-false}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
@@ -80,7 +80,7 @@ services:
           memory: 384M
           cpus: "1.0"
     networks:
-      - tilli-go
+      - greenlight
 
   frontend:
     build:
@@ -101,8 +101,8 @@ services:
           memory: 128M
           cpus: "0.5"
     networks:
-      - tilli-go
+      - greenlight
 
 networks:
-  tilli-go:
+  greenlight:
     driver: bridge

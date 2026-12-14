@@ -67,7 +67,7 @@ export default function Login() {
         className="w-full max-w-sm space-y-4 bg-surface p-8 rounded-card shadow-card overflow-hidden border border-border"
       >
         <AuthBrand />
-        <h2 className="text-xl font-bold text-center text-text-primary">Tilli-go Login</h2>
+        <h2 className="text-xl font-bold text-center text-text-primary">Greenlight Login</h2>
 
         {error && (
           <p className="text-sm text-destructive bg-destructive-light p-2 rounded">{error}</p>

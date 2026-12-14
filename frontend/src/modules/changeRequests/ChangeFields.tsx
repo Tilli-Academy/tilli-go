@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import type { ChangeDetail, Lists, ListValue, Person } from './types';
 import { inputCls, labelCls } from './ui';
+import RichSelect, { levelOptions, personOptions, riskOptions, tagOptions } from './RichSelect';
 import { fromZonedInput, toZonedInput, zoneName } from '../../utils/zoneTime';
 
 // The change-request fields, shared by "New change request" and "Edit".
@@ -114,7 +116,20 @@ function Levels({ label, value, risk, onChange, optional }: { label: string; val
   );
 }
 
-export default function ChangeFields({ f, set, lists, users, errors, goLiveLocked, timeZone }: {
+/** A label-left / value-right row (the "Key details" and "Details" blocks of the split layout). */
+export function FieldRow({ label, htmlFor, hint, err, wide, children }: { label: string; htmlFor?: string; hint?: string; err?: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={`grid items-start gap-x-4 gap-y-1 py-2 ${wide ? 'sm:grid-cols-[160px_1fr]' : 'grid-cols-[110px_1fr]'}`}>
+      <label htmlFor={htmlFor} className="pt-2 text-sm font-medium text-text-primary" title={hint}>{label}</label>
+      <div className="min-w-0">
+        {children}
+        {err && <p className="mt-1 text-xs font-medium text-destructive">{err}</p>}
+      </div>
+    </div>
+  );
+}
+
+export default function ChangeFields({ f, set, lists, users, errors, goLiveLocked, timeZone, split, aside }: {
   f: CrForm;
   set: <K extends keyof CrForm>(k: K, v: CrForm[K]) => void;
   lists: Lists;
@@ -124,10 +139,102 @@ export default function ChangeFields({ f, set, lists, users, errors, goLiveLocke
   goLiveLocked?: boolean;
   /** Zone the deployment time is typed in (the project's). */
   timeZone: string;
+  /** Two columns: "Key details" on the left, a "Details" card on the right. Same fields and state. */
+  split?: boolean;
+  /** Extra rows for the "Details" card (split layout only). */
+  aside?: ReactNode;
 }) {
   const Err = ({ k }: { k: string }) => (errors[k] ? <p className="mt-1 text-xs font-medium text-destructive">{errors[k]}</p> : null);
   const products = options(lists.product, f.productIds);
   const toggle = (id: string) => set('productIds', f.productIds.includes(id) ? f.productIds.filter((x) => x !== id) : [...f.productIds, id]);
+
+  if (split) {
+    // Dropdowns with colour tags / icons / avatars (see RichSelect); same value contract as a <select>.
+    const tags = (id: string, value: string, values: ListValue[], onChange: (v: string) => void, optional?: boolean) => (
+      <RichSelect id={id} value={value} onChange={onChange} options={tagOptions(values, [value], optional ? 'None' : 'Choose…')} />
+    );
+    const levels = (id: string, value: string, values: ListValue[], onChange: (v: string) => void) => (
+      <RichSelect id={id} value={value} onChange={onChange} options={levelOptions(values, [value], 'Choose…')} />
+    );
+    const risk = (id: string, value: string, onChange: (v: string) => void, optional?: boolean) => (
+      <RichSelect id={id} value={value} onChange={onChange} options={riskOptions(lists.risk, optional ? 'None' : undefined)} />
+    );
+    return (
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0">
+          <label htmlFor="cr-title" className={labelCls}>Title <span className="font-normal normal-case text-text-muted">(required, at least 5 characters)</span></label>
+          <input id="cr-title" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="Summary of the change"
+            className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-xl font-semibold text-text-primary placeholder:font-normal placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
+          <Err k="title" />
+
+          <h3 className="mb-1 mt-5 text-base font-semibold text-text-primary">Key details</h3>
+          <div className="divide-y divide-border/60">
+            <FieldRow wide label="Change type" htmlFor="cr-ctype" err={errors.changeTypeId}>{tags('cr-ctype', f.changeTypeId, lists.change_type, (v) => set('changeTypeId', v))}</FieldRow>
+            <FieldRow wide label="Release type" htmlFor="cr-rtype" err={errors.releaseTypeId}>{tags('cr-rtype', f.releaseTypeId, lists.release_type, (v) => set('releaseTypeId', v))}</FieldRow>
+            <FieldRow wide label="Risk level" htmlFor="cr-risk">{risk('cr-risk', f.risk, (v) => set('risk', v))}</FieldRow>
+            <FieldRow wide label="Impact" htmlFor="cr-impact">{risk('cr-impact', f.impact, (v) => set('impact', v), true)}</FieldRow>
+            <FieldRow wide label="Products" err={errors.productIds}>
+              <div role="group" aria-label="Products" className="flex flex-wrap gap-2 pt-1">
+                {products.map((p) => {
+                  const on = f.productIds.includes(p.id);
+                  return (
+                    <button key={p.id} type="button" aria-pressed={on} onClick={() => toggle(p.id)}
+                      className={`rounded-full border px-3 py-1 text-sm transition ${on ? 'border-primary bg-primary-light font-semibold text-primary' : 'border-border-strong text-text-secondary hover:bg-surface-hover'}`}>
+                      {on ? '✓ ' : ''}{p.label}
+                    </button>
+                  );
+                })}
+                {products.length === 0 && <span className="text-sm text-text-muted">No products yet - an admin adds them under Admin → Lists.</span>}
+              </div>
+            </FieldRow>
+            <FieldRow wide label="Date presented" htmlFor="cr-presented" hint="The CAB meeting it is presented at">
+              <input id="cr-presented" type="date" value={f.datePresented} onChange={(e) => set('datePresented', e.target.value)} className={inputCls} />
+            </FieldRow>
+            <FieldRow wide label="Code freeze date" htmlFor="cr-freeze">
+              <input id="cr-freeze" type="date" value={f.codeFreezeDate} onChange={(e) => set('codeFreezeDate', e.target.value)} className={inputCls} />
+            </FieldRow>
+            <FieldRow wide label="Deployment date" htmlFor="cr-golive" hint={timeZone} err={errors.plannedGoLive}>
+              <input id="cr-golive" type="datetime-local" value={f.plannedGoLive} disabled={goLiveLocked} title={goLiveLocked ? 'Locked once approved' : timeZone}
+                onChange={(e) => set('plannedGoLive', e.target.value)} className={inputCls} />
+              <p className="mt-1 text-xs text-text-muted">Time zone: {zoneName(timeZone)}</p>
+            </FieldRow>
+            <FieldRow wide label="Downtime (hrs.)" htmlFor="cr-downtime" err={errors.downtimeHours}>
+              <input id="cr-downtime" type="number" min={0} max={1000} step={0.25} inputMode="decimal" value={f.downtimeHours}
+                onChange={(e) => set('downtimeHours', e.target.value)} className={inputCls} placeholder="Add number" />
+            </FieldRow>
+            <FieldRow wide label="Customer" htmlFor="cr-customer">
+              <input id="cr-customer" value={f.customer} onChange={(e) => set('customer', e.target.value)} className={inputCls} placeholder="Empty = internal" />
+            </FieldRow>
+            <FieldRow wide label="Description" htmlFor="cr-desc" err={errors.description}>
+              <textarea id="cr-desc" rows={5} value={f.description} onChange={(e) => set('description', e.target.value)} className={inputCls} placeholder="What changes, why, and how it is tested" />
+            </FieldRow>
+            <FieldRow wide label="Cutover plan">
+              <label className="flex items-center gap-3 pt-2">
+                <input type="checkbox" checked={f.needsCutover} onChange={(e) => set('needsCutover', e.target.checked)} />
+                <span className="text-sm text-text-primary" title="The go-live tasks of the change's project">Needs a cutover plan</span>
+              </label>
+            </FieldRow>
+          </div>
+        </div>
+
+        <aside className="self-start rounded-card border border-border bg-surface p-4 shadow-card" aria-label="Details">
+          <h3 className="mb-1 text-base font-semibold text-text-primary">Details</h3>
+          <FieldRow label="Assignee" htmlFor="cr-assignee" err={errors.assigneeId}>
+            <RichSelect id="cr-assignee" value={f.assigneeId} onChange={(v) => set('assigneeId', v)} options={personOptions(users)} />
+          </FieldRow>
+          {aside}
+          <FieldRow label="Priority" htmlFor="cr-priority" err={errors.priorityId}>{levels('cr-priority', f.priorityId, lists.priority, (v) => set('priorityId', v))}</FieldRow>
+          <FieldRow label="Labels" htmlFor="cr-labels" hint="Comma separated">
+            <input id="cr-labels" value={f.labels} onChange={(e) => set('labels', e.target.value)} className={inputCls} placeholder="api, onboarding" />
+          </FieldRow>
+          <FieldRow label="Due date" htmlFor="cr-due">
+            <input id="cr-due" type="date" value={f.dueDate} onChange={(e) => set('dueDate', e.target.value)} className={inputCls} />
+          </FieldRow>
+          <FieldRow label="Team" htmlFor="cr-team">{tags('cr-team', f.teamId, lists.team, (v) => set('teamId', v), true)}</FieldRow>
+        </aside>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

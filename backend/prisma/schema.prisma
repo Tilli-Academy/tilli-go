@@ -127,7 +127,7 @@ model AuditLog {
 
 // ── Change Request module ───────────────────────────────────────────────────
 // A change request (CR / CAB request) tracks one change from idea to production.
-// Its optional cutover plan is an ordinary Tilli-go Project, so the existing
+// Its optional cutover plan is an ordinary Greenlight Project, so the existing
 // task grid, scheduler and email worker run the go-live unchanged.
 model ChangeRequest {
   id             String             @id @default(uuid())

@@ -64,7 +64,7 @@ const config: WorkerConfig = {
   email: {
     domain: process.env.EMAIL_DOMAIN || 'tilli.pro',
     fromAddress: process.env.EMAIL_FROM_ADDRESS || null,
-    fromName: process.env.EMAIL_FROM_NAME || 'Tilli-go',
+    fromName: process.env.EMAIL_FROM_NAME || 'Greenlight',
   },
   microsoft: {
     mailEnabled: process.env.MICROSOFT_MAIL_ENABLED === 'true',

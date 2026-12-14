@@ -1,6 +1,6 @@
 # Change Request module
 
-Adds change requests (CR / CAB requests) to Tilli-go. A CR tracks one change from request to production.
+Adds change requests (CR / CAB requests) to Greenlight. A CR tracks one change from request to production.
 A CR **belongs to a project** (e.g. a release or wave); one project can group several CRs. The project
 **owns the optional cutover**: its task plan. So the existing task grid, dependencies, scheduler and email
 worker run the go-live unchanged. A CR picks or creates its project (from its page or when it is raised) and
@@ -123,7 +123,7 @@ When a task's **planned start arrives** and **everything before it is Completed*
 
 | Case | What happens | Alert status |
 |---|---|---|
-| Owner has a company address | Email from the Tilli-go mailbox, reply-to Release Management, times in the project's timezone and UTC, earlier steps listed, **Acknowledge & start** button | `SENT` → `ACKNOWLEDGED` |
+| Owner has a company address | Email from the Greenlight mailbox, reply-to Release Management, times in the project's timezone and UTC, earlier steps listed, **Acknowledge & start** button | `SENT` → `ACKNOWLEDGED` |
 | No owner set | The task **does not start**: it stays Pending (on hold) and Release Management is emailed, plus **one reminder 15 min later** if still nobody is assigned (no reminder once someone is). It starts on the next scheduler run after someone is assigned. The API also refuses to move a task with no owner to Triggered/Acknowledged. | `NO_OWNER` |
 | Owner changed after the alert went out | If the task is ready (Triggered) and alerts are on, the **new owner is emailed**. One alert per task per owner: nobody gets the same alert twice (`task_alerts.notified_user_ids`) | `SENT` |
 | Owner address outside `ALERT_ALLOWED_DOMAINS` | Not sent — Release Management is emailed | `BLOCKED_DOMAIN` |

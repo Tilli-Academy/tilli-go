@@ -1,12 +1,12 @@
-# Tilli-go — Testing
+# Greenlight — Testing
 
-Automated test suites for Tilli-go: API tests (Postman/Newman) and E2E browser tests (Playwright).
+Automated test suites for Greenlight: API tests (Postman/Newman) and E2E browser tests (Playwright).
 
 ## Quick Start
 
 ### Prerequisites
 
-- Tilli-go running (local dev or Docker)
+- Greenlight running (local dev or Docker)
 - Node.js 18+
 
 ### API Tests (Postman/Newman)

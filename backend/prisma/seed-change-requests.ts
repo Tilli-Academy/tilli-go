@@ -221,7 +221,7 @@ async function main(): Promise<void> {
   await cr({
     title: 'Change Request module pilot with the Messaging team', product: 'Internal Tools', releaseType: 'Major release', priority: 'High',
     impact: 'Medium', risk: 'Low', labels: ['pilot'], goLive: 12,
-    description: 'Run Messaging change requests through Tilli-go for two weeks alongside Jira, then retire the Jira board.', assigneeId: rahul.id, reporterId: vikram.id, createdDaysAgo: 0.2,
+    description: 'Run Messaging change requests through Greenlight for two weeks alongside Jira, then retire the Jira board.', assigneeId: rahul.id, reporterId: vikram.id, createdDaysAgo: 0.2,
   });
   await cr({
     title: 'Messaging - retire legacy SMS gateway', product: 'Messaging', releaseType: 'Configuration', priority: 'Low',

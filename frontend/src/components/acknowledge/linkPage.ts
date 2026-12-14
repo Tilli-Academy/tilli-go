@@ -9,12 +9,12 @@ import { getErrorMessage } from '../../services/api';
  */
 export function linkErrorMessage(err: unknown, verb: 'acknowledge' | 'complete'): string {
   if (axios.isAxiosError(err) && !err.response) {
-    return "Can't reach Tilli-go right now. Check your connection and try again.";
+    return "Can't reach Greenlight right now. Check your connection and try again.";
   }
   const status = axios.isAxiosError(err) ? err.response?.status : undefined;
   const raw = getErrorMessage(err);
   if (status === 429) return 'Too many attempts from this network. Wait a minute and try again.';
-  if (raw === 'Token expired') return `This link has expired. Ask your release manager to send a new one, or ${verb} the task in Tilli-go.`;
+  if (raw === 'Token expired') return `This link has expired. Ask your release manager to send a new one, or ${verb} the task in Greenlight.`;
   if (['Invalid token signature', 'Malformed token', 'Invalid token', 'Token task ID mismatch'].includes(raw)) {
     return 'This link is not valid. It may have been cut off when it was copied: open it again straight from the email.';
   }

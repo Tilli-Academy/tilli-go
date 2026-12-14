@@ -63,7 +63,7 @@ export function buildAlertAckUrl(task: AlertTask): string {
 function shell(inner: string, footer: string): string {
   return `<!doctype html><html><body style="margin:0;padding:24px;background:#f5f7fa;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0f172a">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e4e8ee;border-radius:14px;overflow:hidden">
-<tr><td style="background:#0f172a;color:#ffffff;padding:14px 20px;font-weight:600;font-size:15px">Tilli-go</td></tr>
+<tr><td style="background:#0f172a;color:#ffffff;padding:14px 20px;font-weight:600;font-size:15px">Greenlight</td></tr>
 <tr><td style="padding:22px 20px">${inner}</td></tr>
 <tr><td style="padding:14px 20px;background:#f8fafc;border-top:1px solid #e4e8ee;font-size:12.5px;color:#5f6c80">${footer}</td></tr>
 </table></body></html>`;
@@ -78,7 +78,7 @@ export function buildStartAlert(task: AlertTask): { subject: string; html: strin
   const ackUrl = buildAlertAckUrl(task);
   const first = (task.assignedUser?.name ?? '').split(' ')[0] || 'there';
   const tz = task.project.timeZone;
-  const subject = `[Tilli-go] ${code} is ready to start — ${task.taskName}`;
+  const subject = `[Greenlight] ${code} is ready to start — ${task.taskName}`;
 
   const done = task.dependsOn.length
     ? task.dependsOn
@@ -122,16 +122,16 @@ export function buildManagerNotice(
   const code = taskCode(task);
   const tz = task.project.timeZone;
   const subjects = {
-    no_owner: `[Tilli-go] ${code} is ready but has no owner`,
-    no_owner_reminder: `[Tilli-go] Reminder: ${code} still has no owner`,
-    blocked_domain: `[Tilli-go] ${code} is ready — owner's address is outside the company`,
-    failed: `[Tilli-go] Alert for ${code} could not be delivered`,
+    no_owner: `[Greenlight] ${code} is ready but has no owner`,
+    no_owner_reminder: `[Greenlight] Reminder: ${code} still has no owner`,
+    blocked_domain: `[Greenlight] ${code} is ready — owner's address is outside the company`,
+    failed: `[Greenlight] Alert for ${code} could not be delivered`,
   };
   const explain = {
     no_owner: 'Due to start and everything before it is done, but nobody is assigned. It is on hold until someone is.',
     no_owner_reminder: 'Still nobody assigned. The task stays on hold until someone is. This is the only reminder.',
-    blocked_domain: `The owner's address (${escapeHtml(detail ?? '')}) is not a company address, so Tilli-go did not email it. Please contact the owner directly.`,
-    failed: `Tilli-go tried several times and could not deliver the alert${detail ? ` (${escapeHtml(detail)})` : ''}. Please contact the owner directly.`,
+    blocked_domain: `The owner's address (${escapeHtml(detail ?? '')}) is not a company address, so Greenlight did not email it. Please contact the owner directly.`,
+    failed: `Greenlight tried several times and could not deliver the alert${detail ? ` (${escapeHtml(detail)})` : ''}. Please contact the owner directly.`,
   };
   const inner = `
 <span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#a8312a;background:#fff3f2;border:1px solid #f7cfca">Needs attention</span>
@@ -143,5 +143,5 @@ ${row('Team', escapeHtml(task.assignedTeam || '—'))}
 ${row('Planned start', escapeHtml(formatWhen(task.plannedStartTime, tz)))}
 </table>
 <p style="margin:18px 0 0"><a href="${config.frontendUrl}/#/timeline" style="color:#2563eb">Open the cutover timeline</a></p>`;
-  return { subject: subjects[reason], html: shell(inner, 'Sent to Release Management by Tilli-go start-time alerts.') };
+  return { subject: subjects[reason], html: shell(inner, 'Sent to Release Management by Greenlight start-time alerts.') };
 }
