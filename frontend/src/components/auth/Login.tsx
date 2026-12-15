@@ -66,9 +66,7 @@ export default function Login() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface-alt px-4 py-10">
       <section aria-labelledby="login-heading" className="w-full max-w-sm rounded-card border border-border bg-surface p-7 shadow-card sm:p-8">
-        <img src={`${process.env.PUBLIC_URL}/greenlight-icon-180.png`} alt="" width={40} height={40} className="mb-5" />
-        <h1 id="login-heading" className="text-2xl font-bold text-text-primary">Greenlight</h1>
-        <p className="mb-6 mt-1 text-sm text-text-secondary">Sign in to manage changes and cutovers.</p>
+        <h1 id="login-heading" className="mb-6 text-2xl font-bold text-text-primary">Greenlight</h1>
 
         {message && <p role="alert" className="mb-4 rounded-md bg-destructive-light p-3 text-sm text-destructive">{message}</p>}
         {optionsFailed && <p role="alert" className="text-sm text-destructive">Couldn’t load sign-in options. Refresh the page to try again.</p>}
